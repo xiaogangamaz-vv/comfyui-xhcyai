@@ -27,8 +27,9 @@ XHCY AI（[ai.xhcyai.org](https://ai.xhcyai.org)）的 ComfyUI 节点。
 **图像**
 
 - GPT Image 2、GPT Image 2.5、GPT Image 2.6：文生图 / 多图参考
-- Nano Banana：文生图 / 多图参考
-- Seedream 5.0：文生图 / 多图参考 / 图层拆分
+- Nano Banana：文生图 / 多图参考；NB3 支持 8K 与 mask 局部重绘
+- Seedream 5.0 / 5.5：文生图 / 多图参考 / 图层拆分
+- Grok Imagine Image 2.0：文生图 / 多图参考，一次最多 10 张
 
 **视频**
 
@@ -44,6 +45,8 @@ XHCY AI（[ai.xhcyai.org](https://ai.xhcyai.org)）的 ComfyUI 节点。
 各变体支持的分辨率、时长和比例不同。选到当前变体不支持的组合时，节点会在提交前说明。
 
 ## 近期更新
+
+- 1.2.0（2026-12-15）：NB3（含 mask/8K）、seedream-v5.5、Grok Imagine Image 2.0 节点。详见 CHANGELOG.md。
 
 - 1.1.0（2026-12-15）：修复 Linux/macOS 上整个节点包加载失败；文本下拉增加 gemini-4-hydrogen；gemini-2.5-flash-image 与 Seedance 2.0 已下线（保留兼容旧工作流，运行在提交前停下）。详见 CHANGELOG.md。
 - 大参考视频上传不再被握手阶段的短超时打断。

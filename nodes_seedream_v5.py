@@ -59,6 +59,7 @@ _SIZE_MAP: dict[tuple[str, str], str] = {
 _ALL_VARIANTS = [
     "seedream-v5-flash",
     "seedream-v5-pro",
+    "seedream-v5.5",
     "seedream-v5-flash/layer-decomposition",
     "seedream-v5-pro/layer-decomposition",
 ]
@@ -88,6 +89,23 @@ class XHCYSeedreamV5(XHCYImageBase):
     RESOLUTION_LIMITS = _RESOLUTION_LIMITS
 
     QUALITIES = []          # 本家族没有画质档
+    # seedream-v5.5 独有（站点合同 2026-11-22）：background/output_format/watermark。
+    # 尺寸沿用本节点像素框（均在 5.5 的 921600–8294400 像素与 16:1 比例范围内），
+    # 参考图上限 10 张与本节点一致，n 只允许 1。
+    EXTRA_INPUTS = {
+        "background": (
+            ["auto", "opaque", "transparent"], "auto",
+            "背景。仅 seedream-v5.5 支持；transparent 不能配 jpeg。",
+        ),
+        "output_format": (
+            ["auto", "png", "jpeg"], "auto",
+            "输出格式。仅 seedream-v5.5 支持（png/jpeg）；auto 不传。",
+        ),
+        "watermark": (
+            ["auto", "true", "false"], "auto",
+            "水印开关。仅 seedream-v5.5 支持；auto 沿用站点默认。",
+        ),
+    }
 
     DEFAULT_MODEL = "seedream-v5-flash"
     DEFAULT_RATIO = "1:1"
@@ -99,6 +117,20 @@ class XHCYSeedreamV5(XHCYImageBase):
         "XHCY AI · Seedream 5.0 家族：不接参考图 = 文生图，接 image1~image10 = 多图参考；"
         "layer-decomposition 变体做图层拆分（需接 1 张图）"
     )
+
+    def extra_payload(self, model: str, kwargs: dict) -> dict:
+        payload = super().extra_payload(model, kwargs)
+        if payload and model != "seedream-v5.5":
+            names = "、".join(payload)
+            raise XHCYError(
+                f"模型「{model}」不支持 {names}，本次不会提交。"
+                "请改回 auto，或换 seedream-v5.5。"
+            )
+        if payload.get("background") == "transparent" and payload.get("output_format") == "jpeg":
+            raise XHCYError("transparent 背景不能配 jpeg 输出，本次不会提交。请改 png 或 auto。")
+        if "watermark" in payload:
+            payload["watermark"] = payload["watermark"] == "true"
+        return payload
 
     @classmethod
     def check_references(cls, model: str, references: list) -> None:
@@ -117,5 +149,5 @@ NODE_CLASS_MAPPINGS = {
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
-    "xhcy_seedream_v5": "XHCY Seedream 5.0（文生图 / 多图参考 / 图层拆分）",
+    "xhcy_seedream_v5": "XHCY Seedream 5.0 / 5.5（文生图 / 多图参考 / 图层拆分）",
 }

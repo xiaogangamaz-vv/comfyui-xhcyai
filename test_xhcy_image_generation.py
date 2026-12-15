@@ -150,7 +150,7 @@ class ImageParserTests(unittest.TestCase):
         banana = XHCYNanoBanana.INPUT_TYPES()["required"]
         pending = ["1:4", "4:1", "1:8", "8:1"]
         self.assertEqual(list(banana["aspect_ratio"][0]), ratios + pending)
-        self.assertEqual(list(banana["image_size"][0]), ["1K", "2K", "4K"])
+        self.assertEqual(list(banana["image_size"][0]), ["1K", "2K", "4K", "8K"])  # 8K 仅 NB3
         self.assertIn("站点尚未开放", XHCYNanoBanana.RATIO_TOOLTIP)
         self.assertIn("不会换模", XHCYNanoBanana.RATIO_TOOLTIP)
         self.assertIn("nano-banana-pro", XHCYNanoBanana.ASPECT_PARAM_MODELS)
