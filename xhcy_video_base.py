@@ -613,6 +613,11 @@ class XHCYVideoBase:
                     f"{model} 最多支持 {cap} 个{labels[kind]}，你接了 {counts[kind]} 个。"
                 )
 
+        if limits.get("reference_image_required") and counts["image"] == 0:
+            raise XHCYError(
+                f"{model} 必须接至少 1 张参考图（reference 模式），当前一张都没接。"
+                "本次不会提交。"
+            )
         mixed_cap = limits.get("mixed_media")
         total = sum(counts.values())
         if mixed_cap is not None and total > mixed_cap:

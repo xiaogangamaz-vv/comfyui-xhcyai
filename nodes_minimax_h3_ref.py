@@ -26,7 +26,7 @@ try:
     from .xhcy_h3_specs import DEFAULT_RATIO as _DEFAULT_RATIO
     from .xhcy_h3_specs import DEFAULT_RESOLUTION as _DEFAULT_RESOLUTION
     from .xhcy_h3_specs import DURATION_LIMITS as _DURATION_LIMITS
-    from .xhcy_h3_specs import MODELS as _MODELS
+    from .xhcy_h3_specs import REFERENCE_MODELS as _MODELS
     from .xhcy_h3_specs import PROMPT_MAX_CHARS as _PROMPT_MAX_CHARS
     from .xhcy_h3_specs import RATIO_LIMITS as _RATIO_LIMITS
     from .xhcy_h3_specs import REFERENCE_LIMITS as _REFERENCE_LIMITS
@@ -45,7 +45,7 @@ except ImportError:  # 允许单文件直接运行调试
     from xhcy_h3_specs import DEFAULT_RATIO as _DEFAULT_RATIO  # type: ignore
     from xhcy_h3_specs import DEFAULT_RESOLUTION as _DEFAULT_RESOLUTION  # type: ignore
     from xhcy_h3_specs import DURATION_LIMITS as _DURATION_LIMITS  # type: ignore
-    from xhcy_h3_specs import MODELS as _MODELS  # type: ignore
+    from xhcy_h3_specs import REFERENCE_MODELS as _MODELS  # type: ignore
     from xhcy_h3_specs import PROMPT_MAX_CHARS as _PROMPT_MAX_CHARS  # type: ignore
     from xhcy_h3_specs import RATIO_LIMITS as _RATIO_LIMITS  # type: ignore
     from xhcy_h3_specs import REFERENCE_LIMITS as _REFERENCE_LIMITS  # type: ignore

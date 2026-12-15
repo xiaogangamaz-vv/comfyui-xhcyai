@@ -26,7 +26,7 @@ try:
         DURATION_LIMITS as _DURATION_LIMITS,
     )
     from .xhcy_h3_specs import (
-        MODELS as _MODELS,
+        TEXT_MODELS as _MODELS,
     )
     from .xhcy_h3_specs import (
         RATIO_LIMITS as _RATIO_LIMITS,
@@ -41,7 +41,7 @@ except ImportError:  # 允许单文件直接运行调试
     from xhcy_h3_specs import DEFAULT_RATIO as _DEFAULT_RATIO  # type: ignore
     from xhcy_h3_specs import DEFAULT_RESOLUTION as _DEFAULT_RESOLUTION  # type: ignore
     from xhcy_h3_specs import DURATION_LIMITS as _DURATION_LIMITS  # type: ignore
-    from xhcy_h3_specs import MODELS as _MODELS  # type: ignore
+    from xhcy_h3_specs import TEXT_MODELS as _MODELS  # type: ignore
     from xhcy_h3_specs import RATIO_LIMITS as _RATIO_LIMITS  # type: ignore
     from xhcy_h3_specs import RESOLUTION_LIMITS as _RESOLUTION_LIMITS  # type: ignore
     from xhcy_video_base import XHCYVideoBase  # type: ignore
