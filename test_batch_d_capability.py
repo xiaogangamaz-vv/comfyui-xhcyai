@@ -87,7 +87,11 @@ class BatchDTests(unittest.TestCase):
     def test_example_workflows_reference_real_nodes(self):
         root = pathlib.Path(nodes_concurrent.__file__).resolve().parent
         known = set(CONC) | {"xhcy_api_settings", "xhcy_nano_banana",
-                             "xhcy_tts", "xhcy_voice_list",
+                             "xhcy_tts", "xhcy_voice_list", "xhcy_gpt_image_2",
+                             "xhcy_gpt_image_25", "xhcy_seedream_v5",
+                             "xhcy_grok_image", "xhcy_chat", "xhcy_minimax_h3",
+                             "xhcy_magi2_frames", "xhcy_voice_design",
+                             "xhcy_asr",
                              "LoadImage", "PreviewImage", "PreviewAudio"}
         files = sorted((root / "workflows").glob("*.json"))
         self.assertGreaterEqual(len(files), 3)
