@@ -98,6 +98,13 @@ class XHCYImageCollect:
     DESCRIPTION = "XHCY AI · 并发收集（等提交句柄完成，按槽位顺序合并）"
 
     @classmethod
+    def IS_CHANGED(cls, **kwargs):
+        # 句柄是运行时对象，缓存键不可靠：每次 Queue 都真收集，
+        # 避免吃到上一批的旧图。收集本身不发新请求、不扣费，
+        # 扣费只发生在提交节点真跑时（同参数同 seed 走缓存）。
+        return float("nan")
+
+    @classmethod
     def INPUT_TYPES(cls):
         return {"optional": {
             f"task{i}": (TASK_TYPE, {"tooltip": f"并发提交句柄 #{i}。"})

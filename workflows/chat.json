@@ -1,0 +1,40 @@
+{
+  "last_node_id": 1,
+  "last_link_id": 0,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "xhcy_chat",
+      "pos": [
+        0,
+        0
+      ],
+      "size": [
+        340,
+        220
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "xhcy_chat"
+      },
+      "widgets_values": [
+        "用一句话介绍星火画布",
+        "gemini-3.8-flash",
+        "",
+        "",
+        0.7,
+        0,
+        "https://ai.xhcyai.org"
+      ]
+    }
+  ],
+  "links": [],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}
