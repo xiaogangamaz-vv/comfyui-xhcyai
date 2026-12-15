@@ -1,0 +1,244 @@
+{
+  "last_node_id": 5,
+  "last_link_id": 5,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "xhcy_api_settings",
+      "pos": [
+        0,
+        0
+      ],
+      "size": [
+        320,
+        200
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "settings",
+          "type": "XHCY_SETTINGS",
+          "links": [
+            1,
+            2
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "xhcy_api_settings"
+      },
+      "widgets_values": [
+        "",
+        "https://ai.xhcyai.org"
+      ]
+    },
+    {
+      "id": 2,
+      "type": "xhcy_grok_image_submit",
+      "pos": [
+        420,
+        0
+      ],
+      "size": [
+        320,
+        200
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "settings",
+          "type": "XHCY_SETTINGS",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "task",
+          "type": "XHCY_IMAGE_TASK",
+          "links": [
+            3
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "xhcy_grok_image_submit"
+      },
+      "widgets_values": [
+        "电商主图：白色运动鞋，纯白背景",
+        "grok-imagine-image-2.0",
+        "",
+        "1:1",
+        "1K",
+        "auto",
+        4,
+        300,
+        5,
+        "https://ai.xhcyai.org"
+      ]
+    },
+    {
+      "id": 3,
+      "type": "xhcy_grok_image_submit",
+      "pos": [
+        420,
+        260
+      ],
+      "size": [
+        320,
+        200
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "settings",
+          "type": "XHCY_SETTINGS",
+          "link": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "task",
+          "type": "XHCY_IMAGE_TASK",
+          "links": [
+            4
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "xhcy_grok_image_submit"
+      },
+      "widgets_values": [
+        "电商主图：黑色运动鞋，纯白背景",
+        "grok-imagine-image-2.0",
+        "",
+        "1:1",
+        "1K",
+        "auto",
+        4,
+        300,
+        5,
+        "https://ai.xhcyai.org"
+      ]
+    },
+    {
+      "id": 4,
+      "type": "xhcy_image_collect",
+      "pos": [
+        860,
+        120
+      ],
+      "size": [
+        320,
+        200
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "task1",
+          "type": "XHCY_IMAGE_TASK",
+          "link": 3
+        },
+        {
+          "name": "task2",
+          "type": "XHCY_IMAGE_TASK",
+          "link": 4
+        }
+      ],
+      "outputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "links": [
+            5
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "xhcy_image_collect"
+      },
+      "widgets_values": []
+    },
+    {
+      "id": 5,
+      "type": "PreviewImage",
+      "pos": [
+        1240,
+        120
+      ],
+      "size": [
+        320,
+        200
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 5
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "PreviewImage"
+      },
+      "widgets_values": []
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "XHCY_SETTINGS"
+    ],
+    [
+      2,
+      1,
+      0,
+      3,
+      0,
+      "XHCY_SETTINGS"
+    ],
+    [
+      3,
+      2,
+      0,
+      4,
+      0,
+      "XHCY_IMAGE_TASK"
+    ],
+    [
+      4,
+      3,
+      0,
+      4,
+      1,
+      "XHCY_IMAGE_TASK"
+    ],
+    [
+      5,
+      4,
+      0,
+      5,
+      0,
+      "IMAGE"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}

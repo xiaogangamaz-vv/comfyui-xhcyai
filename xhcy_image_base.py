@@ -300,6 +300,10 @@ class XHCYImageBase:
             )
             for i in range(1, cls.MAX_REFERENCES + 1)
         }
+        optional["settings"] = (
+            "XHCY_SETTINGS",
+            {"tooltip": "可选：连 XHCY API Settings 节点，api_key 留空时用那里的。"},
+        )
         if cls.MASK_MODELS:
             optional["mask"] = (
                 "MASK",
@@ -581,6 +585,11 @@ class XHCYImageBase:
         prompt = (prompt or "").strip()
         if not prompt:
             raise XHCYError("提示词（prompt）不能为空")
+        try:
+            from .nodes_settings import settings_credentials as _settings_credentials
+        except ImportError:
+            from nodes_settings import settings_credentials as _settings_credentials  # type: ignore
+        api_key, base_url = _settings_credentials(kwargs.pop("settings", None), api_key, base_url)
         api_key, base_url = resolve_credentials(api_key, base_url)
         if self.VARIANT_MODELS and model not in self.VARIANT_MODELS:
             raise XHCYError(f"未知的模型：{model}")
