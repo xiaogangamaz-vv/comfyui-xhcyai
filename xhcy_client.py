@@ -49,6 +49,12 @@ VIDEO_ENHANCE_PATH = "/v1/video/enhance"
 VIDEO_ENHANCE_TASK_PATH = "/v1/video/enhance/{task_id}"
 # 文本/对话模型（OpenAI 兼容）
 CHAT_COMPLETIONS_PATH = "/v1/chat/completions"
+TTS_PATH = "/v1/t2a_v2"
+ASR_PATH = "/v1/speech_to_text"
+VOICE_DESIGN_PATH = "/v1/voice_design"
+VOICE_CLONE_PATH = "/v1/voice_clone"
+FILES_UPLOAD_PATH = "/v1/files/upload"
+GET_VOICE_PATH = "/v1/get_voice"
 
 _CONNECT_TIMEOUT = 10
 _READ_TIMEOUT = 300  # image/video generation can genuinely take minutes
@@ -1025,6 +1031,40 @@ class XHCYClient:
     def submit_context_ir(self, payload: dict[str, Any]) -> dict[str, Any]:
         """H3 Context-IR。站点同步等待上游产出一段增强后的提示词，可能需要 1～2 分钟。"""
         return self.post_json(VIDEO_CONTEXT_IR_PATH, payload, "Context-IR 请求")
+
+    def post_multipart(self, path: str, data: dict, files: dict, context: str) -> dict[str, Any]:
+        """Multipart POST（ASR / 文件上传）。不自动重试：可能已计费。"""
+        return self._request_json(
+            "POST", path, context,
+            note="；请求是否已提交无法确认，请先别急着重复提交",
+            headers=self._headers("POST", json_body=False), data=data, files=files,
+        )
+
+    def tts(self, payload: dict[str, Any]) -> dict[str, Any]:
+        return self.post_json(TTS_PATH, payload, "语音合成请求")
+
+    def asr(self, filename: str, raw: bytes, response_format: str = "json") -> dict[str, Any]:
+        return self.post_multipart(
+            ASR_PATH,
+            {"model": "Speech-to-Text", "response_format": response_format},
+            {"file": (filename, raw)},
+            "语音识别请求",
+        )
+
+    def voice_design(self, payload: dict[str, Any]) -> dict[str, Any]:
+        return self.post_json(VOICE_DESIGN_PATH, payload, "音色设计请求")
+
+    def voice_clone(self, payload: dict[str, Any]) -> dict[str, Any]:
+        return self.post_json(VOICE_CLONE_PATH, payload, "音色复刻请求")
+
+    def upload_audio_file(self, filename: str, raw: bytes, purpose: str) -> dict[str, Any]:
+        return self.post_multipart(
+            FILES_UPLOAD_PATH, {"purpose": purpose},
+            {"file": (filename, raw)}, "音频文件上传",
+        )
+
+    def get_voice(self, voice_type: str = "all") -> dict[str, Any]:
+        return self.post_json(GET_VOICE_PATH, {"voice_type": voice_type}, "音色列表查询")
 
     def chat(self, payload: dict[str, Any]) -> dict[str, Any]:
         """文本/对话模型（OpenAI 兼容的 /v1/chat/completions）。"""
