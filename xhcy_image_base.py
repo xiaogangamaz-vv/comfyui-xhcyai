@@ -155,6 +155,27 @@ def tensor_to_data_uri(tensor: torch.Tensor) -> str:
     return "data:image/jpeg;base64," + base64.b64encode(raw).decode("ascii")
 
 
+def mask_to_data_uri(tensor: torch.Tensor) -> str:
+    """ComfyUI MASK tensor -> binary PNG data URI (white = edit area).
+
+    No resize and no lossy step: mask edges must stay exact, and the
+    platform validates the PNG signature. Values above 0.5 become white.
+    """
+    array = tensor.detach().cpu().numpy()
+    if array.ndim == 3 and array.shape[0] == 1:
+        array = array[0]
+    if array.ndim != 2:
+        raise XHCYError(f"mask 格式无法识别，shape={getattr(array, 'shape', '?')}")
+    binary = (array > 0.5).astype(np.uint8) * 255
+    image = Image.fromarray(binary, "L")
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG", optimize=True)
+    raw = buffer.getvalue()
+    if len(raw) > MAX_REFERENCE_BYTES:
+        raise XHCYError("mask PNG 过大，请先缩小后再连接")
+    return "data:image/png;base64," + base64.b64encode(raw).decode("ascii")
+
+
 def payload_snippet(payload: dict, limit: int = 400) -> str:
     """把服务端原始返回压成一行短文本，附在报错里。
 
@@ -242,6 +263,14 @@ class XHCYImageBase:
         "避免同步长请求被网关 524 掐断。选 sync 也不会改回同步。"
         "网关需 ASYNC_GENERATION_ENABLED=true，否则会 400 async_generation_disabled。"
     )
+    # 哪些变体接受 mask 局部重绘（白=编辑区，且必须恰好接 1 张参考图）。
+    # 非空时节点多一个 mask 输入口；选了其它变体还连 mask 会在提交前报错。
+    MASK_MODELS: tuple[str, ...] = ()
+    # 额外下拉参数：{字段名: (候选, 默认值, tooltip)}，值不是 auto/空才进请求体。
+    # 子类用 extra_payload() 做类型转换或逐模型校验。
+    EXTRA_INPUTS: dict = {}
+    # 一次生成张数上限；>1 时节点多一个 count 输入。
+    COUNT_MAX = 1
     NODE_ID = "xhcy_image_base"
     OUTPUT_PREFIX = "xhcy_image"
 
@@ -271,6 +300,13 @@ class XHCYImageBase:
             )
             for i in range(1, cls.MAX_REFERENCES + 1)
         }
+        if cls.MASK_MODELS:
+            optional["mask"] = (
+                "MASK",
+                {"tooltip": "局部重绘遮罩（白=编辑区）。仅 "
+                 + "、".join(cls.MASK_MODELS)
+                 + " 支持，且必须恰好接 1 张参考图（image1）。"},
+            )
         return {
             "required": {
                 "prompt": (
@@ -298,6 +334,7 @@ class XHCYImageBase:
                     },
                 ),
                 **cls.shape_inputs(),
+                **cls.extra_inputs(),
                 "max_poll_attempts": (
                     "INT",
                     {"default": 300, "min": 1, "max": 2000, "tooltip": "最多查询多少次结果。"},
@@ -350,6 +387,29 @@ class XHCYImageBase:
                 {"default": "auto", "tooltip": "画质档位；auto 表示不指定。"},
             )
         return inputs
+
+    @classmethod
+    def extra_inputs(cls) -> dict:
+        inputs: dict = {}
+        for name, (choices, default, tooltip) in cls.EXTRA_INPUTS.items():
+            inputs[name] = (list(choices), {"default": default, "tooltip": tooltip})
+        if cls.COUNT_MAX > 1:
+            inputs["count"] = (
+                "INT",
+                {"default": 1, "min": 1, "max": cls.COUNT_MAX,
+                 "tooltip": f"一次生成几张（1–{cls.COUNT_MAX}），按张计费。"},
+            )
+        return inputs
+
+    def extra_payload(self, model: str, kwargs: dict) -> dict:
+        """额外下拉 -> 请求体字段。auto/空表示不传；子类可覆盖做校验。"""
+        payload: dict = {}
+        for name in self.EXTRA_INPUTS:
+            value = kwargs.get(name)
+            if value is None or str(value).strip() in ("", "auto"):
+                continue
+            payload[name] = value
+        return payload
 
     @classmethod
     def resolve_size(cls, aspect_ratio: str, resolution: str, model: str | None = None) -> str:
@@ -412,7 +472,7 @@ class XHCYImageBase:
         # 走「比例 + 档位」形式的变体不查像素表：只要档位合法就算支持。
         # 少了这段，回退会找不到候选（2026-10-26 踩到）。
         for model in (cls.ASPECT_PARAM_MODELS or []):
-            if model not in hits and str(resolution).upper() in ("1K", "2K", "4K"):
+            if model not in hits and str(resolution).upper() in cls.allowed_resolutions(model):
                 hits.append(model)
         return hits
 
@@ -470,16 +530,18 @@ class XHCYImageBase:
                     seen.append(tier)
         if seen:
             # 统一成 1K → 2K → 4K 的顺序（大小写混用也能排对）
-            order = {"1K": 0, "2K": 1, "4K": 2}
+            order = {"1K": 0, "1.5K": 1, "2K": 2, "4K": 3, "8K": 4}
             seen.sort(key=lambda t: order.get(t.upper(), 99))
             return seen
         return list(cls.RESOLUTIONS)
 
     @classmethod
     def allowed_resolutions(cls, model: str) -> list[str]:
+        if model and model in cls.RESOLUTION_LIMITS:
+            return cls.RESOLUTION_LIMITS[model]
         if model and model in cls.ASPECT_PARAM_MODELS:
             return ["1K", "2K", "4K"]
-        return cls.RESOLUTION_LIMITS.get(model, cls.RESOLUTIONS)
+        return cls.RESOLUTIONS
 
     @classmethod
     def check_references(cls, model: str, references: list) -> None:
@@ -587,11 +649,13 @@ class XHCYImageBase:
         client = XHCYClient(api_key, base_url)
         # 不传 response_format。强制 url 时，站点仍可能只回 b64_json，
         # 旧逻辑会把已经成功的请求报成「没有图片」。两种都在下面解码。
+        count = _int_param(kwargs.get("count", 1), "生成张数", 1, max(1, self.COUNT_MAX))
         payload: dict = {
             "model": model,
             "prompt": prompt,
-            "n": 1,
+            "n": count,
         }
+        payload.update(self.extra_payload(model, kwargs))
         # 走「比例 + 档位」的变体（站点侧的 Gemini 原生协议模型）：
         # 直接发 aspect_ratio + image_size，站点会把它们写进上游的 imageConfig。
         # 站点只接受公开集合里的值（1:1 3:2 2:3 3:4 4:3 4:5 5:4 9:16 16:9 21:9
@@ -619,6 +683,20 @@ class XHCYImageBase:
         if references:
             # Multi-reference mode: this is what makes it image-to-image.
             payload["image"] = references
+        mask = kwargs.get("mask")
+        if mask is not None:
+            if model not in self.MASK_MODELS:
+                raise XHCYError(
+                    f"模型「{model}」不支持 mask 局部重绘，本次不会提交。"
+                    + ("请把 model 换成 " + "、".join(self.MASK_MODELS) + "，或断开 mask。"
+                       if self.MASK_MODELS else "请断开 mask。")
+                )
+            if len(references) != 1:
+                raise XHCYError(
+                    "mask 局部重绘需要且只需要 1 张参考图（接 image1），"
+                    f"当前接了 {len(references)} 张。本次不会提交。"
+                )
+            payload["mask"] = mask_to_data_uri(mask)
 
         # submit_image 在 JSON 里写 async=true（查询参数会被网关忽略）。
         # 同步长请求在负载高时被 Cloudflare 524 掐断。
