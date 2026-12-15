@@ -91,6 +91,7 @@ class XHCYNanoBanana(XHCYImageBase):
         "nano-banana-2",
         "nano-banana-pro",
         "gemini-nano-banana-2.1",
+        "gemini-nano-banana-3",
     ]
 
     MODEL_TOOLTIP = (
@@ -101,6 +102,7 @@ class XHCYNanoBanana(XHCYImageBase):
         "· nano-banana-pro —— 同样 10 种比例 × 1K / 2K / 4K。"
         "非 auto 提交 aspect_ratio + image_size；auto 只传 image_size。"
         "选 2K/4K 仍提交 nano-banana-pro，不会自动换成 nano-banana-2\n"
+        "· gemini-nano-banana-3 —— 10 种比例 × 1K / 2K / 4K / 8K，支持 mask 局部重绘（接 mask + 1 张参考图）\n"
         "· gemini-2.5-flash-image —— 已下线（2026-12-15 核对），选中后不会提交，请重选其它变体"
     )
 
@@ -117,7 +119,28 @@ class XHCYNanoBanana(XHCYImageBase):
         "nano-banana-2",
         "gemini-nano-banana-2.1",
         "nano-banana-pro",
+        "gemini-nano-banana-3",
     ]
+    # NB3 独有：8K 档、mask 局部重绘（2026-12-13 真调用验证白=编辑区）、
+    # thinking_level / background / output_format（站点声明；透明效果以实际返回为准）。
+    RESOLUTION_LIMITS = {"gemini-nano-banana-3": ["1K", "2K", "4K", "8K"]}
+    MASK_MODELS = ("gemini-nano-banana-3",)
+    EXTRA_INPUTS = {
+        "thinking_level": (
+            ["auto", "minimal", "medium", "high"], "auto",
+            "思考等级。仅 gemini-nano-banana-3（minimal/medium/high）与 "
+            "gemini-nano-banana-2.1（minimal/high）支持；auto 不传。",
+        ),
+        "background": (
+            ["auto", "opaque", "transparent"], "auto",
+            "背景。仅 gemini-nano-banana-3 支持；transparent 透明效果以实际返回为准，"
+            "下游 IMAGE 张量不含 alpha，透明图看落盘 PNG。",
+        ),
+        "output_format": (
+            ["auto", "png", "jpeg"], "auto",
+            "输出格式。仅 gemini-nano-banana-3 支持（png/jpeg）；auto 不传。",
+        ),
+    }
     MODEL_SIZES = _MODEL_SIZES
 
     DEFAULT_RATIO = "1:1"
@@ -196,6 +219,29 @@ class XHCYNanoBanana(XHCYImageBase):
         """控件选了 nano-banana-pro 就必须提交 pro；已下线模型也不许被
         自动换成其它变体。解析失败直接报错，不静默换模。"""
         return model != "nano-banana-pro" and model not in self.DELISTED_MODELS
+
+    def extra_payload(self, model: str, kwargs: dict) -> dict:
+        payload = super().extra_payload(model, kwargs)
+        thinking = payload.get("thinking_level")
+        if thinking:
+            allowed = {
+                "gemini-nano-banana-3": ("minimal", "medium", "high"),
+                "gemini-nano-banana-2.1": ("minimal", "high"),
+            }.get(model, ())
+            if thinking not in allowed:
+                raise XHCYError(
+                    f"模型「{model}」不支持 thinking_level={thinking}，本次不会提交。"
+                    "请改回 auto，或换 gemini-nano-banana-3。"
+                )
+        for name in ("background", "output_format"):
+            if name in payload and model != "gemini-nano-banana-3":
+                raise XHCYError(
+                    f"模型「{model}」不支持 {name}，本次不会提交。"
+                    "请改回 auto，或换 gemini-nano-banana-3。"
+                )
+        if payload.get("background") == "transparent" and payload.get("output_format") == "jpeg":
+            raise XHCYError("transparent 背景不能配 jpeg 输出，本次不会提交。请改 png 或 auto。")
+        return payload
 
     def guard_request(self, model, aspect_ratio, resolution, quality) -> None:
         if model in self.DELISTED_MODELS:

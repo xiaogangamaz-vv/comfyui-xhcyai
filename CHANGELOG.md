@@ -7,6 +7,15 @@ Comfy Registry 发布工作流（`publish_action.yml`，需要仓库 secret
 `python scripts/run_mock_tests.py`（CI 同款，Linux + Windows 双跑；
 Actions 起不来时以本地绿灯为准并写进提交说明）。
 
+## 1.2.0（2026-12-15）
+
+- Nano Banana 节点新增 gemini-nano-banana-3（NB3）：1K/2K/4K/8K、mask 局部重绘
+  （白=编辑区，需恰好 1 张参考图）、thinking_level、background、output_format。
+  2.1 同步开放 thinking_level（minimal/high）。
+- Seedream 节点新增 seedream-v5.5：background/output_format/watermark（仅 5.5）。
+- 新增 Grok Imagine Image 2.0 节点：五组精确像素框、quality 四档、一次 1–10 张。
+- 选了当前变体不支持的额外参数会在提交前停下说明，不静默丢弃、不自动换模。
+
 ## 1.1.0（2026-12-15）
 
 - 修复非 Windows（Linux/macOS）上整个节点包加载失败：DPAPI 改为懒加载，
