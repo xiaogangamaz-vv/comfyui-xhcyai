@@ -554,7 +554,13 @@ class XHCYVideoBase:
                     },
                 ),
             },
-            "optional": cls.material_inputs(),
+            "optional": {
+                **cls.material_inputs(),
+                "settings": (
+                    "XHCY_SETTINGS",
+                    {"tooltip": "可选：连 XHCY API Settings 节点，api_key 留空时用那里的。"},
+                ),
+            },
         }
 
     # ------------------------------------------------------------------ #
@@ -636,6 +642,11 @@ class XHCYVideoBase:
         prompt = (prompt or "").strip()
         if not prompt:
             raise XHCYError("提示词（prompt）不能为空")
+        try:
+            from .nodes_settings import settings_credentials as _settings_credentials
+        except ImportError:
+            from nodes_settings import settings_credentials as _settings_credentials  # type: ignore
+        api_key, base_url = _settings_credentials(kwargs.pop("settings", None), api_key, base_url)
         api_key, base_url = resolve_credentials(api_key, base_url)
 
         # 站点 prompt_max = 7000，超了会被上游拒，先在本地挡掉
