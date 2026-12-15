@@ -1,0 +1,42 @@
+{
+  "last_node_id": 1,
+  "last_link_id": 0,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "xhcy_minimax_h3",
+      "pos": [
+        0,
+        0
+      ],
+      "size": [
+        340,
+        220
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "xhcy_minimax_h3"
+      },
+      "widgets_values": [
+        "海边日落，镜头缓慢推进，海浪拍岸",
+        "MiniMax-H3",
+        "",
+        "768P",
+        5,
+        "16:9",
+        120,
+        5,
+        "https://ai.xhcyai.org"
+      ]
+    }
+  ],
+  "links": [],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}
