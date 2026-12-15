@@ -16,6 +16,7 @@ import ipaddress
 import socket
 import threading
 import time
+import uuid
 from typing import Any
 from urllib.parse import urljoin
 
@@ -586,6 +587,17 @@ def _http_error(response: requests.Response, context: str) -> XHCYError:
         return XHCYError(f"没有调用权限或账户不可用（HTTP 403）{suffix}")
     if code == 404:
         return XHCYError(f"接口或资源不存在（HTTP 404）{suffix}")
+    if code == 409 and (
+        _payload_mentions(response, "idempotency_key_in_flight")
+        or _payload_mentions(response, "idempotency")
+    ):
+        return XHCYError(
+            f"{context}这次提交已被平台收下（HTTP 409 幂等键冲突），不要重复提交，"
+            "否则可能重复扣费。请到站点的任务列表查看这次任务"
+            + suffix
+        )
+    if code == 409:
+        return XHCYError(f"{context}与已有请求冲突（HTTP 409）{suffix}；不要立刻重复提交，先到站点任务列表确认")
     if code == 429:
         return XHCYError("请求过于频繁（HTTP 429），请稍后重试")
     if code == 451:
@@ -758,7 +770,8 @@ class XHCYClient:
         raise _failure_from_transport(last_error, context, note) from last_error
 
     # 上游偶发的 502 / 503 / 504（站点原话「服务端暂时不可用」）。
-    # 这类状态码表示请求根本没被处理，所以自动重试几次。
+    # 这类状态码下请求可能已被平台收下（网关 502 时任务可能已建），
+    # 所以重试必须复用同一个 Idempotency-Key，平台守卫会拦住第二次计费。
     _RETRYABLE_STATUS = frozenset({502, 503, 504})
     _RETRY_DELAYS = (2.0, 5.0)
 
@@ -779,10 +792,15 @@ class XHCYClient:
         return self._parse(response, context)
 
     def post_json(self, path: str, payload: dict[str, Any], context: str = "请求") -> dict[str, Any]:
+        # 一逻辑提交一个幂等键：502/503/504 自动重试复用同键，
+        # 平台已收下时第二次会被守卫以 409 拦住，不会建第二个计费任务。
+        # 每次 post_json 调用换新键；节点真跑才调用，缓存命中不换键不扣费。
+        headers = self._headers("POST", json_body=True)
+        headers["Idempotency-Key"] = str(uuid.uuid4())
         return self._request_json(
             "POST", path, context, retry=True,
             note="；任务是否已提交无法确认，请先别急着重复提交",
-            headers=self._headers("POST", json_body=True), json=payload,
+            headers=headers, json=payload,
         )
 
     def get_json(self, path: str, context: str = "查询") -> dict[str, Any]:

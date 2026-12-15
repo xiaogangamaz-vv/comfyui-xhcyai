@@ -22,6 +22,7 @@ import io
 import os
 import shutil
 import subprocess
+import threading
 import time
 import uuid
 import wave
@@ -163,16 +164,18 @@ def _int_param(value, name: str, low: int, high: int) -> int:
 # Material -> data URI
 # ---------------------------------------------------------------------- #
 
-_TOTAL_BUDGET = {"used": 0}
+# 素材预算按线程隔离：视频并发多任务同时编码素材时，
+# 模块级全局计数会互相清零/串账（误报超限或绕过上限）。
+_BUDGET_LOCAL = threading.local()
 
 
 def reset_material_budget() -> None:
-    _TOTAL_BUDGET["used"] = 0
+    _BUDGET_LOCAL.used = 0
 
 
 def _charge_budget(raw: bytes, label: str) -> None:
-    _TOTAL_BUDGET["used"] += len(raw)
-    if _TOTAL_BUDGET["used"] > MAX_MATERIAL_TOTAL:
+    _BUDGET_LOCAL.used = getattr(_BUDGET_LOCAL, "used", 0) + len(raw)
+    if _BUDGET_LOCAL.used > MAX_MATERIAL_TOTAL:
         raise XHCYError(
             "参考素材总体积过大（超过 %d MiB），请减少素材数量或先压缩"
             % (MAX_MATERIAL_TOTAL // (1024 * 1024))
@@ -537,6 +540,14 @@ class XHCYVideoBase:
                     cls.all_ratios(),
                     {"default": cls.DEFAULT_RATIO, "tooltip": "画面比例，adaptive 由服务端决定。"},
                 ),
+                "seed": (
+                    "INT",
+                    {
+                        "default": 0, "min": 0, "max": 2147483647,
+                        "control_after_generate": True,
+                        "tooltip": "重抽控制（本地缓存开关，不发给接口）：参数和 seed 都不变时走 ComfyUI 缓存，不重新生成、不扣费；改 seed（或设为 randomize/increment）就会重新生成并再次扣费。平台 seed 参数未核实，所以 seed 不保证同片复现。",
+                    },
+                ),
                 "max_poll_attempts": (
                     "INT",
                     {"default": 120, "min": 1, "max": 600, "tooltip": "最多查询多少次结果。"},
@@ -646,6 +657,7 @@ class XHCYVideoBase:
             from .nodes_settings import settings_credentials as _settings_credentials
         except ImportError:
             from nodes_settings import settings_credentials as _settings_credentials  # type: ignore
+        kwargs.pop("seed", None)  # 本地缓存控制，不进请求体
         api_key, base_url = _settings_credentials(kwargs.pop("settings", None), api_key, base_url)
         api_key, base_url = resolve_credentials(api_key, base_url)
 
@@ -758,7 +770,11 @@ class XHCYVideoBase:
         if UPLOAD_WRITE_TIMEOUT_MARK in message:
             raise exc
         lowered = message.lower()
-        if not any(hint in lowered for hint in cls._TIMEOUT_HINTS):
+        # 409 幂等冲突 = 平台已收下这次提交，同样去任务列表找回，
+        # 而不是让用户重复提交（会再扣一次）。
+        if "idempotency" not in lowered and not any(
+            hint in lowered for hint in cls._TIMEOUT_HINTS
+        ):
             raise exc
 
         print("[XHCY] 提交遇到网关超时，正在任务列表里查找可能已创建的任务…")
@@ -773,6 +789,7 @@ class XHCYVideoBase:
             if not isinstance(items, list):
                 data = listing.get("data")
                 items = data if isinstance(data, list) else []
+            candidates = []
             for item in items:
                 if not isinstance(item, dict):
                     continue
@@ -783,8 +800,24 @@ class XHCYVideoBase:
                     continue
                 task_id = item.get("task_id") or item.get("id")
                 if task_id:
-                    print("[XHCY] 已找回任务 %s（状态 %s）" % (task_id, item.get("status")))
-                    return {"task_id": str(task_id), "status": item.get("status") or "queued"}
+                    candidates.append(item)
+            if len(candidates) == 1:
+                item = candidates[0]
+                task_id = item.get("task_id") or item.get("id")
+                print("[XHCY] 已找回任务 %s（状态 %s）" % (task_id, item.get("status")))
+                return {"task_id": str(task_id), "status": item.get("status") or "queued"}
+            if len(candidates) > 1:
+                # 并发同模型多任务时按时间窗捞会串任务（拿到兄弟任务的视频）。
+                # 宁可明示失败也不猜：把候选 task_id 全列出来让用户去站点对。
+                ids = "、".join(
+                    str(c.get("task_id") or c.get("id")) for c in candidates
+                )
+                raise XHCYError(
+                    "提交结果无法确认，且任务列表里同模型、时间窗内有多个候选任务"
+                    f"（{ids}），无法判断哪个是这次的，为避免串任务已停下。\n"
+                    "这次提交可能已被平台收下并扣费，不要重复提交；"
+                    "请到站点的任务列表按上面的 task_id 查看成片。"
+                ) from exc
 
         raise XHCYError(
             "提交时网关超时（HTTP 524，Cloudflare 等待上限约 100 秒），"

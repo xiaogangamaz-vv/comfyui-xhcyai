@@ -176,6 +176,14 @@ class XHCYVideoSuperResolution(XHCYVideoBase):
                         ),
                     },
                 ),
+                "seed": (
+                    "INT",
+                    {
+                        "default": 0, "min": 0, "max": 2147483647,
+                        "control_after_generate": True,
+                        "tooltip": "重抽控制（本地缓存开关，不发给接口）：参数和 seed 都不变时走 ComfyUI 缓存，不重新生成、不扣费；改 seed（或设为 randomize/increment）就会重新生成并再次扣费。",
+                    },
+                ),
                 "max_poll_attempts": (
                     "INT",
                     {"default": 240, "min": 1, "max": 600, "tooltip": "最多查询多少次结果。"},
@@ -197,7 +205,8 @@ class XHCYVideoSuperResolution(XHCYVideoBase):
 
     def generate(self, api_key, source_task_id, video_url, duration, resolution,
                  tool_version, scene, bitrate_level, fps,
-                 max_poll_attempts, poll_interval, base_url=DEFAULT_BASE_URL):
+                 max_poll_attempts, poll_interval, base_url=DEFAULT_BASE_URL, **kwargs):
+        kwargs.pop("seed", None)  # 本地缓存控制，不进请求体
         task_text = (source_task_id or "").strip()
         url_text = (video_url or "").strip()
 

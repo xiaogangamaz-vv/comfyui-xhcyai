@@ -198,6 +198,14 @@ class XHCYMiniMaxH3Reference(io.ComfyNode, XHCYVideoBase):
                     tooltip="画面比例，adaptive 由服务端决定。",
                 ),
                 io.Int.Input(
+                    "seed",
+                    default=0,
+                    min=0,
+                    max=2147483647,
+                    control_after_generate=True,
+                    tooltip="重抽控制（本地缓存开关，不发给接口）：参数和 seed 都不变时走 ComfyUI 缓存，不重新生成、不扣费；改 seed（或设为 randomize/increment）就会重新生成并再次扣费。",
+                ),
+                io.Int.Input(
                     "max_poll_attempts",
                     default=120,
                     min=1,
