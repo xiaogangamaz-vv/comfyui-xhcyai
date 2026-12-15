@@ -35,6 +35,7 @@ XHCY AI（[ai.xhcyai.org](https://ai.xhcyai.org)）的 ComfyUI 节点。
 
 - MiniMax H3：文生视频、首尾帧、多模态参考、768P→2K 再生成、提示词增强；含 H3-Lite 与 H3-Manju（漫剧参考）
 - magi-2：文生视频、首尾帧、多模态参考
+- 音频：语音合成（speech-2.8）、音色设计/复刻、语音识别、音色列表
 - Seedance 2.0：已下线，节点保留只为旧工作流能打开，运行会在提交前说明
 - 视频超分：按任务号或公网视频地址提升分辨率
 
@@ -46,6 +47,8 @@ XHCY AI（[ai.xhcyai.org](https://ai.xhcyai.org)）的 ComfyUI 节点。
 各变体支持的分辨率、时长和比例不同。选到当前变体不支持的组合时，节点会在提交前说明。
 
 ## 近期更新
+
+- 1.4.0（2026-12-15）：音频节点（TTS/音色设计/复刻/ASR/音色列表）。详见 CHANGELOG.md。
 
 - 1.3.0（2026-12-15）：H3-Manju、magi-2 节点，H3-Lite 参数对齐现网。详见 CHANGELOG.md。
 

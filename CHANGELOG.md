@@ -7,6 +7,11 @@ Comfy Registry 发布工作流（`publish_action.yml`，需要仓库 secret
 `python scripts/run_mock_tests.py`（CI 同款，Linux + Windows 双跑；
 Actions 起不来时以本地绿灯为准并写进提交说明）。
 
+## 1.4.0（2026-12-15）
+
+- 新增音频节点：语音合成 TTS（speech-2.8-hd/turbo）、音色设计、音色复刻、
+  语音识别 ASR（Speech-to-Text）、音色列表。AUDIO 输入输出，合成文件同时落盘。
+
 ## 1.3.0（2026-12-15）
 
 - H3 参考节点新增 MiniMax-H3-Manju（仅参考模式：必须接参考图、不接音频/参考视频，9:16/16:9）。
