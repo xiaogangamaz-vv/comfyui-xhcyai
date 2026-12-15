@@ -1,9 +1,9 @@
 [project]
 name = "xhcyai"
-version = "1.0.0"
+version = "1.1.0"
 description = "ComfyUI nodes for XHCY AI at https://ai.xhcyai.org"
 license = { file = "LICENSE" }
-requires-python = ">=3.8"
+requires-python = ">=3.10"
 dependencies = [
     "requests>=2.28",
     "numpy>=1.23",
