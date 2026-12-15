@@ -339,6 +339,14 @@ class XHCYImageBase:
                 ),
                 **cls.shape_inputs(),
                 **cls.extra_inputs(),
+                "seed": (
+                    "INT",
+                    {
+                        "default": 0, "min": 0, "max": 2147483647,
+                        "control_after_generate": True,
+                        "tooltip": "重抽控制（本地缓存开关，不发给接口）：参数和 seed 都不变时走 ComfyUI 缓存，不重新生图、不扣费；改 seed（或设为 randomize/increment）就会重新生图并再次扣费。平台 seed 参数未核实，所以 seed 不保证同图复现。",
+                    },
+                ),
                 "max_poll_attempts": (
                     "INT",
                     {"default": 300, "min": 1, "max": 2000, "tooltip": "最多查询多少次结果。"},
@@ -589,6 +597,7 @@ class XHCYImageBase:
             from .nodes_settings import settings_credentials as _settings_credentials
         except ImportError:
             from nodes_settings import settings_credentials as _settings_credentials  # type: ignore
+        kwargs.pop("seed", None)  # 本地缓存控制，不进请求体
         api_key, base_url = _settings_credentials(kwargs.pop("settings", None), api_key, base_url)
         api_key, base_url = resolve_credentials(api_key, base_url)
         if self.VARIANT_MODELS and model not in self.VARIANT_MODELS:
