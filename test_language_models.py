@@ -35,6 +35,7 @@ ANALYZE_MODELS = [
 ]
 CHAT_MODELS = ANALYZE_MODELS + [
     "gpt-6.2-sol",
+    "gemini-4-hydrogen",
     "deepseek-v4.1-flash",
     "deepseek-v4.1-flash-1017",
     "deepseek-v4-flash",
@@ -78,6 +79,7 @@ class LanguageModelListTests(unittest.TestCase):
             "deepseek-v4.1-flash",
             "deepseek-v4.1-flash-1017",
             "gpt-6.2-sol",
+            "gemini-4-hydrogen",
             "gpt-image-2",
             "MiniMax-H3",
         ):
@@ -103,6 +105,7 @@ class LanguageModelListTests(unittest.TestCase):
             "deepseek-v4.1-flash",
             "deepseek-v4.1-flash-1017",
             "gpt-6.2-sol",
+            "gemini-4-hydrogen",
         ):
             self.assertNotIn(model_id, analyze_block)
         for model_id in CHAT_MODELS + DELISTED:
@@ -278,6 +281,19 @@ class ChatBehaviorTests(unittest.TestCase):
             node.chat("看这张图", "gpt-6.2-sol", "k", "", 0.7, 0, image=_Batch())
         self.assertIn("不会提交", str(caught.exception))
         self.assertIn("gpt-6.2-sol", str(caught.exception))
+        self.assertEqual(len(capture.payloads), 1)
+
+    def test_gemini_4_hydrogen_is_text_only_until_vision_is_confirmed(self):
+        node = XHCYChat()
+        capture = _Capture("好的").install(nodes_llm)
+        text, _status = node.chat("你好", "gemini-4-hydrogen", "k", "", 0.7, 0)
+        self.assertEqual(text, "好的")
+        self.assertEqual(capture.payloads[0]["model"], "gemini-4-hydrogen")
+
+        with self.assertRaises(XHCYError) as caught:
+            node.chat("看这张图", "gemini-4-hydrogen", "k", "", 0.7, 0, image=_Batch())
+        self.assertIn("不会提交", str(caught.exception))
+        self.assertIn("gemini-4-hydrogen", str(caught.exception))
         self.assertEqual(len(capture.payloads), 1)
 
 

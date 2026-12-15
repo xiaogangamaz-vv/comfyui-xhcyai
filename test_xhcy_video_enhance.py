@@ -327,41 +327,26 @@ class VideoSuperResolutionNodeTest(unittest.TestCase):
         def save_video(cls, raw, task_id):
             return saved
 
+        # Seedance 已下线（2026-12-15 对账）：节点保留兼容旧工作流，
+        # 但运行必须在提交前停下，一次请求都不许发。
         with mock.patch.object(
-            xhcy_client.XHCYClient,
-            "submit_video",
-            return_value={"task_id": "task_seedance", "status": "queued"},
-        ), mock.patch.object(
-            xhcy_client.XHCYClient,
-            "poll_video",
-            return_value={
-                "status": "succeeded",
-                "content": {"url": "https://api.example.test/v.mp4"},
-            },
-        ), mock.patch.object(
-            xhcy_client.XHCYClient, "media_bytes", return_value=b"mp4-bytes"
-        ), mock.patch.object(
-            xhcy_video_base.XHCYVideoBase, "_save_video", classmethod(save_video)
-        ), mock.patch.object(
-            xhcy_video_base, "sleep_interruptible", lambda *_a, **_k: None
-        ), mock.patch.object(
-            xhcy_video_base, "check_interrupt", lambda: None
-        ):
-            seedance = nodes_seedance.XHCYSeedance2().generate(
-                prompt="a cat walks",
-                model="doubao-seedance-2-0",
-                api_key="key",
-                resolution="720P",
-                duration=5,
-                ratio="16:9",
-                max_poll_attempts=2,
-                poll_interval=1,
-                base_url="https://api.example.test",
-            )
-        self.assertEqual(len(seedance), 4)
-        self.assertEqual(seedance[1].splitlines()[0], "XHCY 视频生成成功")
-        self.assertEqual(seedance[2], saved)
-        self.assertEqual(seedance[3], "task_seedance")
+            xhcy_client.XHCYClient, "submit_video"
+        ) as submit_video:
+            with self.assertRaises(xhcy_client.XHCYError) as caught:
+                nodes_seedance.XHCYSeedance2().generate(
+                    prompt="a cat walks",
+                    model="doubao-seedance-2-0",
+                    api_key="key",
+                    resolution="720P",
+                    duration=5,
+                    ratio="16:9",
+                    max_poll_attempts=2,
+                    poll_interval=1,
+                    base_url="https://api.example.test",
+                )
+        self.assertIn("已下线", str(caught.exception))
+        self.assertIn("不会提交", str(caught.exception))
+        submit_video.assert_not_called()
 
         with mock.patch.object(
             xhcy_client.XHCYClient,

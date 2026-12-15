@@ -1,9 +1,10 @@
 """XHCY AI text / chat node.
 
-语言模型下拉已于 2026-11-24 按
+语言模型下拉已于 2026-12-15 按
 GET https://ai.xhcyai.org/api/public-models 同步。
-在 2026-11-16 的清单上补了 gpt-6.2-sol。
-它的看图能力还没有公开约定，接了图片会在提交前停下，不会改成别的模型。
+在 2026-11-24 的清单上补了 gemini-4-hydrogen。
+它和 gpt-6.2-sol 的看图能力都还没有公开约定，
+接了图片会在提交前停下，不会改成别的模型。
 已移除不再发布的 claude-fable-5、claude-fable-5-1、claude-opus-5-5，
 并加入 kimi-k3.1-pro。
 
@@ -40,19 +41,21 @@ except ImportError:  # allow running this file standalone for debugging
     from xhcy_credentials import resolve_credentials  # type: ignore
 
 
-# 2026-11-24 按 GET https://ai.xhcyai.org/api/public-models 同步。
-# 前三项与分析节点一致。gpt-6.2-sol 只进对话节点，不进分析节点。
+# 2026-12-15 按 GET https://ai.xhcyai.org/api/public-models 同步。
+# 前三项与分析节点一致。gpt-6.2-sol、gemini-4-hydrogen 只进对话节点，
+# 不进分析节点：两者的看图能力都没有公开约定。
 MODEL_LIST = [
     "gemini-3.8-flash",
     "gpt-6.1-sol",
     "kimi-k3.1-pro",
     "gpt-6.2-sol",
+    "gemini-4-hydrogen",
     "deepseek-v4.1-flash",
     "deepseek-v4.1-flash-1017",
     "deepseek-v4-flash",
     "deepseek-v4-pro",
 ]
-TEXT_ONLY_MODELS = ("gpt-6.2-sol",)
+TEXT_ONLY_MODELS = ("gpt-6.2-sol", "gemini-4-hydrogen")
 
 DEFAULT_MODEL = "gemini-3.8-flash"
 

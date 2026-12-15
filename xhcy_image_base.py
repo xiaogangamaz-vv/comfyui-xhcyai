@@ -530,6 +530,10 @@ class XHCYImageBase:
 
         self._fallback_note = ""
 
+        # 已下线/未开放的模型先停下：不能等尺寸解析失败后用「不支持组合」
+        # 的报错盖住真正原因，更不能靠自动回退把请求换成别的模型发出去。
+        self.guard_request(model, aspect_ratio, resolution, quality)
+
         if self.FIXED_SIZE:
             # 该模型只有一个固定尺寸（例如 nano-banana 只吃 1024x1024）
             size = self.FIXED_SIZE

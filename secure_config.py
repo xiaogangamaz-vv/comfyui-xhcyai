@@ -3,14 +3,31 @@
 Optional credentials use Windows DPAPI and never enter a workflow.
 The public site address and routes below are already documented in this
 repository. No service key is embedded.
+
+DPAPI only exists on Windows. This module must stay importable on
+Linux/macOS: ComfyUI loads the whole node package through ``__init__.py``,
+so a top-level ``ctypes.WinDLL`` call here would take down every node on
+non-Windows machines. The DLLs are therefore loaded lazily, and only the
+DPAPI-backed functions degrade (with a readable ConfigError) elsewhere.
 """
 
 import base64
 import ctypes
 import getpass
 import json
-from ctypes import wintypes
+import sys
 from pathlib import Path
+
+try:
+    from ctypes import wintypes
+except ImportError:  # pragma: no cover - wintypes exists on CPython everywhere
+    wintypes = None  # type: ignore[assignment]
+
+IS_WINDOWS = sys.platform == "win32"
+_DPAPI_UNAVAILABLE = (
+    "本机 DPAPI 凭据保存仅支持 Windows；当前系统请直接在节点里填写 api_key，"
+    "不要把密钥写进要分享的工作流。"
+)
 
 
 CONFIG_FILE = Path(__file__).with_name("xinghuo.secure.dpapi")
@@ -35,16 +52,28 @@ def load_locked_service_origin() -> str:
 
 
 class _Blob(ctypes.Structure):
-    _fields_ = [("cbData", wintypes.DWORD), ("pbData", ctypes.POINTER(ctypes.c_byte))]
+    _fields_ = [("cbData", ctypes.c_uint32), ("pbData", ctypes.POINTER(ctypes.c_byte))]
 
 
-_crypt32 = ctypes.WinDLL("crypt32", use_last_error=True)
-_kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-_crypt32.CryptProtectData.argtypes = [ctypes.POINTER(_Blob), wintypes.LPCWSTR, ctypes.c_void_p,
-                                       ctypes.c_void_p, ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(_Blob)]
-_crypt32.CryptUnprotectData.argtypes = [ctypes.POINTER(_Blob), ctypes.c_void_p, ctypes.c_void_p,
+_dpapi = None
+
+
+def _load_dpapi():
+    """Load crypt32/kernel32 on first use; ConfigError off Windows."""
+    global _dpapi
+    if _dpapi is not None:
+        return _dpapi
+    if not IS_WINDOWS or wintypes is None:
+        raise ConfigError(_DPAPI_UNAVAILABLE)
+    crypt32 = ctypes.WinDLL("crypt32", use_last_error=True)
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    crypt32.CryptProtectData.argtypes = [ctypes.POINTER(_Blob), wintypes.LPCWSTR, ctypes.c_void_p,
                                          ctypes.c_void_p, ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(_Blob)]
-_kernel32.LocalFree.argtypes = [ctypes.c_void_p]
+    crypt32.CryptUnprotectData.argtypes = [ctypes.POINTER(_Blob), ctypes.c_void_p, ctypes.c_void_p,
+                                           ctypes.c_void_p, ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(_Blob)]
+    kernel32.LocalFree.argtypes = [ctypes.c_void_p]
+    _dpapi = (crypt32, kernel32)
+    return _dpapi
 
 
 def _blob(data: bytes):
@@ -53,28 +82,32 @@ def _blob(data: bytes):
 
 
 def _protect(data: bytes) -> bytes:
+    crypt32, kernel32 = _load_dpapi()
     source, _ = _blob(data)
     target = _Blob()
-    if not _crypt32.CryptProtectData(ctypes.byref(source), "XINGHUO secure configuration", None, None, None, 0, ctypes.byref(target)):
+    if not crypt32.CryptProtectData(ctypes.byref(source), "XINGHUO secure configuration", None, None, None, 0, ctypes.byref(target)):
         raise ConfigError(f"无法使用 Windows DPAPI 加密配置：{ctypes.get_last_error()}")
     try:
         return ctypes.string_at(target.pbData, target.cbData)
     finally:
-        _kernel32.LocalFree(target.pbData)
+        kernel32.LocalFree(target.pbData)
 
 
 def _unprotect(data: bytes) -> bytes:
+    crypt32, kernel32 = _load_dpapi()
     source, _ = _blob(data)
     target = _Blob()
-    if not _crypt32.CryptUnprotectData(ctypes.byref(source), None, None, None, None, 0, ctypes.byref(target)):
+    if not crypt32.CryptUnprotectData(ctypes.byref(source), None, None, None, None, 0, ctypes.byref(target)):
         raise ConfigError("无法解密服务配置；请使用当前 Windows 用户重新执行 secure_config.py")
     try:
         return ctypes.string_at(target.pbData, target.cbData)
     finally:
-        _kernel32.LocalFree(target.pbData)
+        kernel32.LocalFree(target.pbData)
 
 
 def load_config() -> dict:
+    if not IS_WINDOWS:
+        raise ConfigError(_DPAPI_UNAVAILABLE)
     if not CONFIG_FILE.is_file():
         raise ConfigError("未配置 XINGHUO 加密凭据。请运行 secure_config.py 创建本机 DPAPI 配置。")
     try:
@@ -87,6 +120,8 @@ def load_config() -> dict:
 
 
 def configure_interactively():
+    if not IS_WINDOWS:
+        raise ConfigError(_DPAPI_UNAVAILABLE)
     print("所有值只写入当前 Windows 用户可解密的 XINGHUO DPAPI 文件，不会写入工作流。")
     base_url = input("XINGHUO 服务地址（例如 https://...）: ").strip().rstrip("/")
     api_key = getpass.getpass("访问密钥（输入不回显）: ").strip()

@@ -78,10 +78,14 @@ _SIZE_MAP = dict(_GEMINI_10_BOXES)
 class XHCYNanoBanana(XHCYImageBase):
     """Nano Banana family — text-to-image and multi-reference in one node."""
 
-    # 只保留 2026-10-25 实测真的能出图的三个变体。
-    # 已移除：
+    # 2026-12-15 按 GET /api/public-models 对账：
+    #   gemini-2.5-flash-image 已不在公开清单里。原始 ID 仍留在下拉值中，
+    #   避免旧工作流被改成别的模型；运行时在提交前停下并要求重选，
+    #   不静默换模（与语言节点的下线处理一致）。
+    # 更早已移除：
     #   nano-banana-fast —— HTTP 503「no available channel」，站点没有可用渠道
     #   nano-banana      —— HTTP 400「upstream provider rejected the request」
+    DELISTED_MODELS = ("gemini-2.5-flash-image",)
     VARIANT_MODELS = [
         "gemini-2.5-flash-image",
         "nano-banana-2",
@@ -97,7 +101,7 @@ class XHCYNanoBanana(XHCYImageBase):
         "· nano-banana-pro —— 同样 10 种比例 × 1K / 2K / 4K。"
         "非 auto 提交 aspect_ratio + image_size；auto 只传 image_size。"
         "选 2K/4K 仍提交 nano-banana-pro，不会自动换成 nano-banana-2\n"
-        "· gemini-2.5-flash-image —— 10 种比例，只有 1K 像素框"
+        "· gemini-2.5-flash-image —— 已下线（2026-12-15 核对），选中后不会提交，请重选其它变体"
     )
 
     RATIOS = _ASPECT_RATIOS
@@ -124,8 +128,7 @@ class XHCYNanoBanana(XHCYImageBase):
         "· 常用 10 种：1:1 2:3 3:2 3:4 4:3 4:5 5:4 9:16 16:9 21:9\n"
         "· nano-banana-pro / nano-banana-2 / gemini-nano-banana-2.1："
         "非 auto 提交 aspect_ratio + image_size；auto 只提交 image_size\n"
-        "· gemini-2.5-flash-image 只有 1K。"
-        "选到它做不到的组合时，节点会自动换一个能做的变体并在输出里写明。\n"
+        "· gemini-2.5-flash-image 已下线，选中后不会提交，也不会自动换模。\n"
         "选 nano-banana-pro 时不会自动换模；组合无法解析会直接报错。\n"
         "· 1:4、4:1、1:8、8:1 只为 nano-banana-2 与 gemini-nano-banana-2.1 预留，"
         "站点尚未开放。选中后不会提交。"
@@ -135,7 +138,7 @@ class XHCYNanoBanana(XHCYImageBase):
         "分辨率档位。\n"
         "· nano-banana-pro / nano-banana-2 / gemini-nano-banana-2.1 —— 1K / 2K / 4K 全开，"
         "按 image_size 提交，不再把 pro 折成像素 size\n"
-        "· gemini-2.5-flash-image —— 只有 1K\n"
+        "· gemini-2.5-flash-image —— 已下线，选中后不会提交\n"
         "选 nano-banana-pro 时保持 nano-banana-pro，不会因为 2K/4K 自动换成其它模型。"
     )
 
@@ -184,11 +187,23 @@ class XHCYNanoBanana(XHCYImageBase):
         """预留比例没有可替换的变体。不能借 pro 或 2.5 的回退把请求发出去。"""
         if aspect_ratio in _PENDING_ASPECT_RATIOS:
             return []
-        return super().suggest_models(aspect_ratio, resolution)
+        return [
+            m for m in super().suggest_models(aspect_ratio, resolution)
+            if m not in cls.DELISTED_MODELS
+        ]
 
     def allows_model_fallback(self, model: str) -> bool:
-        """控件选了 nano-banana-pro 就必须提交 pro。解析失败直接报错，不静默换模。"""
-        return model != "nano-banana-pro"
+        """控件选了 nano-banana-pro 就必须提交 pro；已下线模型也不许被
+        自动换成其它变体。解析失败直接报错，不静默换模。"""
+        return model != "nano-banana-pro" and model not in self.DELISTED_MODELS
+
+    def guard_request(self, model, aspect_ratio, resolution, quality) -> None:
+        if model in self.DELISTED_MODELS:
+            raise XHCYError(
+                f"模型「{model}」已下线，不在站点当前公开清单中，本次不会提交，"
+                "也不会改成其它模型。请把 model 重选为 nano-banana-2、"
+                "nano-banana-pro 或 gemini-nano-banana-2.1。"
+            )
 
 
 NODE_CLASS_MAPPINGS = {

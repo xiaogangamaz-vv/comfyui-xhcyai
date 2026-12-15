@@ -171,7 +171,7 @@ class ImageParserTests(unittest.TestCase):
         )
         node = XHCYNanoBanana()
         self.assertFalse(node.allows_model_fallback("nano-banana-pro"))
-        self.assertTrue(node.allows_model_fallback("gemini-2.5-flash-image"))
+        self.assertFalse(node.allows_model_fallback("gemini-2.5-flash-image"))  # 已下线，不许自动换模
 
     def test_quality_predicates(self):
         for name in (
@@ -346,7 +346,7 @@ class GeneratePathTests(unittest.TestCase):
             XHCYNanoBanana(),
             responses=[{"data": [{"url": url}], "status": "succeeded"}],
             downloads={url: RED},
-            model="gemini-2.5-flash-image",
+            model="nano-banana-2",
             aspect_ratio="1:1",
             image_size="1K",
             quality="high",
@@ -794,11 +794,15 @@ class GeneratePathTests(unittest.TestCase):
                 )
             message = str(caught.exception)
             self.assertIn(model, message)
-            self.assertIn(ratio, message)
+            if model != "gemini-2.5-flash-image":
+                self.assertIn(ratio, message)
             self.assertIn("不会提交", message)
             self.assertEqual(self.calls, [])
             if model in ("nano-banana-2", "gemini-nano-banana-2.1"):
                 self.assertIn("尚未开放", message)
+            elif model == "gemini-2.5-flash-image":
+                # 已下线是根因，报错先说下线，不拿比例问题盖住它。
+                self.assertIn("已下线", message)
             else:
                 self.assertIn("不会改用其它模型", message)
                 self.assertNotIn("尚未开放", message)
@@ -815,6 +819,28 @@ class GeneratePathTests(unittest.TestCase):
         self.assertEqual(body["model"], "nano-banana-2")
         self.assertEqual(body["aspect_ratio"], "16:9")
         self.assertEqual(body["image_size"], "2K")
+
+    def test_delisted_gemini_25_flash_image_does_not_submit_or_switch(self):
+        # 2026-12-15 对账已下线：ID 保留给旧工作流，运行在提交前停下。
+        done = {"status": "succeeded", "data": [{"b64_json": RED_B64}]}
+        for ratio, size in (("1:1", "1K"), ("16:9", "4K")):
+            self.calls.clear()
+            with self.assertRaises(XHCYError) as caught:
+                self._run(
+                    XHCYNanoBanana(),
+                    responses=[dict(done)],
+                    model="gemini-2.5-flash-image",
+                    aspect_ratio=ratio,
+                    image_size=size,
+                )
+            message = str(caught.exception)
+            self.assertIn("已下线", message)
+            self.assertIn("不会提交", message)
+            self.assertEqual(self.calls, [])
+        self.assertNotIn(
+            "gemini-2.5-flash-image",
+            XHCYNanoBanana.suggest_models("1:1", "1K"),
+        )
 
     def test_nano_banana_pro_keeps_model_and_aspect_payload(self):
         ratios = [

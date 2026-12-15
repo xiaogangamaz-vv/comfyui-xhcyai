@@ -622,6 +622,10 @@ class XHCYVideoBase:
                 f" = {total}）。请减少一些再提交。"
             )
 
+    def guard_request(self, model) -> None:
+        """提交前的最后一道检查。子类在这里拦住已下线等不该发出的请求。"""
+        return None
+
     def generate(self, prompt, model, api_key, resolution, duration, ratio,
                  max_poll_attempts, poll_interval, base_url=DEFAULT_BASE_URL, **kwargs):
         prompt = (prompt or "").strip()
@@ -638,6 +642,7 @@ class XHCYVideoBase:
 
         if self.VARIANT_MODELS and model not in self.VARIANT_MODELS:
             raise XHCYError(f"未知的模型：{model}")
+        self.guard_request(model)
 
         allowed_res = self.RESOLUTION_LIMITS.get(model, self.RESOLUTIONS)
         if resolution not in allowed_res:

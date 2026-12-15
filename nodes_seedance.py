@@ -62,7 +62,14 @@ except ImportError:  # 允许单文件直接运行调试
 
 
 class XHCYSeedance2(XHCYVideoBase):
-    """Seedance 2.0 —— 文生 / 首帧 / 首尾帧 / 多模态参考，一个节点搞定。"""
+    """Seedance 2.0 —— 已下线，保留节点只为旧工作流能打开。
+
+    2026-12-15 按 GET /api/public-models 与 /api/video/models 对账：
+    Seedance 三个变体都不在站点公开清单里（2026-11-02 实测已是
+    503 no available channel）。节点和模型 ID 原样保留，运行时在
+    提交前停下并说明，不发出注定失败的请求；站点重新上架后
+    删掉 guard_request 即可恢复。
+    """
 
     VARIANT_MODELS = list(_MODELS)
     RESOLUTION_LIMITS = _RESOLUTION_LIMITS
@@ -88,11 +95,16 @@ class XHCYSeedance2(XHCYVideoBase):
     OUTPUT_PREFIX = "xhcy_seedance2"
     CATEGORY = "XHCY/Video"
     DESCRIPTION = (
-        "XHCY AI · Seedance 2.0（文生 / 首帧 / 首尾帧 / 多模态参考）"
-        "｜480P~4K，4–15 秒，可生成同步音频。"
-        "⚠️ 2026-11-02 实测：站点对 doubao-seedance-2-0 返回 503 "
-        "no available channel，当前没有可用渠道；要出视频请先用 MiniMax-H3 节点。"
+        "XHCY AI · Seedance 2.0（已下线，保留兼容旧工作流）"
+        "⚠️ 2026-12-15 核对：Seedance 已不在站点公开模型清单中，"
+        "运行会在提交前停下并说明，不会发出请求。要出视频请用 MiniMax-H3 节点。"
     )
+
+    def guard_request(self, model) -> None:
+        raise XHCYError(
+            f"模型「{model}」已下线，不在站点当前公开清单中，本次不会提交。"
+            "Seedance 节点保留只为旧工作流能打开；要出视频请改用 MiniMax-H3 节点。"
+        )
 
     # ------------------------------------------------------------------ #
 
@@ -289,10 +301,10 @@ class XHCYSeedance2(XHCYVideoBase):
 
 NODE_CLASS_MAPPINGS = {
     "xhcy_seedance2": as_v3_node(
-        XHCYSeedance2, "xhcy_seedance2", "XHCY Seedance 2.0（文生 / 首尾帧 / 多模态参考）"
+        XHCYSeedance2, "xhcy_seedance2", "XHCY Seedance 2.0（已下线）"
     ),
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
-    "xhcy_seedance2": "XHCY Seedance 2.0（文生 / 首尾帧 / 多模态参考）",
+    "xhcy_seedance2": "XHCY Seedance 2.0（已下线）",
 }
