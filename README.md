@@ -2,7 +2,7 @@
 
 XHCY AI（[ai.xhcyai.org](https://ai.xhcyai.org)）的 ComfyUI 节点。
 
-在节点里填写自己的访问密钥，用来调用官方站点。密钥也可以只保存在本机，不要写进工作流。
+在节点里填写自己的访问密钥，用来调用官方站点。Windows 上密钥也可以只保存在本机（DPAPI），不要写进工作流；Linux/macOS 请直接在节点里填写。
 
 ## 安装
 
@@ -33,7 +33,7 @@ XHCY AI（[ai.xhcyai.org](https://ai.xhcyai.org)）的 ComfyUI 节点。
 **视频**
 
 - MiniMax H3：文生视频、首尾帧、多模态参考、768P→2K 再生成、提示词增强
-- Seedance 2.0：文生、首尾帧、多模态参考
+- Seedance 2.0：已下线，节点保留只为旧工作流能打开，运行会在提交前说明
 - 视频超分：按任务号或公网视频地址提升分辨率
 
 **文本**
@@ -45,6 +45,7 @@ XHCY AI（[ai.xhcyai.org](https://ai.xhcyai.org)）的 ComfyUI 节点。
 
 ## 近期更新
 
+- 1.1.0（2026-12-15）：修复 Linux/macOS 上整个节点包加载失败；文本下拉增加 gemini-4-hydrogen；gemini-2.5-flash-image 与 Seedance 2.0 已下线（保留兼容旧工作流，运行在提交前停下）。详见 CHANGELOG.md。
 - 大参考视频上传不再被握手阶段的短超时打断。
 - 部分网络下调用网关时，未完成的握手会重试，已发出的请求不会再提交一次。
 - Nano Banana 图像结果支持内嵌图片，并改为提交后轮询。
