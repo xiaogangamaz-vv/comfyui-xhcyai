@@ -7,6 +7,13 @@ Comfy Registry 发布工作流（`publish_action.yml`，需要仓库 secret
 `python scripts/run_mock_tests.py`（CI 同款，Linux + Windows 双跑；
 Actions 起不来时以本地绿灯为准并写进提交说明）。
 
+## 1.5.0（2026-12-15）
+
+- 并发提交/收集：五个图像节点各有一个「并发提交」孪生节点（输入相同，提交即返回
+  句柄，线程池并行），「并发收集」节点等句柄完成并按顺序合并，失败逐项显形。
+- API Settings 全局设置节点：填一次 key，连到图像/视频/音频节点的 settings 输入。
+- 新增示例工作流 workflows/（NB3 mask、并发批量、TTS）。
+
 ## 1.4.0（2026-12-15）
 
 - 新增音频节点：语音合成 TTS（speech-2.8-hd/turbo）、音色设计、音色复刻、

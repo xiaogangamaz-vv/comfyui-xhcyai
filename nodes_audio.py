@@ -30,10 +30,12 @@ except ImportError:
 try:
     from .xhcy_client import DEFAULT_BASE_URL, XHCYClient, XHCYError
     from .xhcy_credentials import resolve_credentials
+    from .nodes_settings import settings_credentials
     from .xhcy_video_base import _ffmpeg_exe
 except ImportError:  # 允许单文件直接运行调试
     from xhcy_client import DEFAULT_BASE_URL, XHCYClient, XHCYError  # type: ignore
     from xhcy_credentials import resolve_credentials  # type: ignore
+    from nodes_settings import settings_credentials  # type: ignore
     from xhcy_video_base import _ffmpeg_exe  # type: ignore
 
 
@@ -161,10 +163,13 @@ class XHCYTTS:
             "pitch": ("INT", {"default": 0, "min": -12, "max": 12,
                               "tooltip": "音调偏移（半音），0 为原调。"}),
             **_common_inputs(),
+        }, "optional": {
+            "settings": ("XHCY_SETTINGS",
+                         {"tooltip": "可选：连 XHCY API Settings 节点，api_key 留空时用那里的。"}),
         }}
 
     def synthesize(self, text, model, voice_id, speed, vol, pitch,
-                   api_key, base_url=DEFAULT_BASE_URL):
+                   api_key, base_url=DEFAULT_BASE_URL, settings=None):
         text = (text or "").strip()
         if not text:
             raise XHCYError("合成文本不能为空")
@@ -173,6 +178,7 @@ class XHCYTTS:
         voice_id = (voice_id or "").strip()
         if not voice_id:
             raise XHCYError("请填写 voice_id（可用「XHCY 音色列表」节点查询系统音色）")
+        api_key, base_url = settings_credentials(settings, api_key, base_url)
         api_key, base_url = resolve_credentials(api_key, base_url)
         voice_setting: dict = {"voice_id": voice_id}
         if float(speed) != 1.0:
@@ -215,11 +221,15 @@ class XHCYVoiceDesign:
             "preview_text": ("STRING", {"multiline": True, "default": "",
                                         "tooltip": "试听文本，按字符计试听费。"}),
             **_common_inputs(),
+        }, "optional": {
+            "settings": ("XHCY_SETTINGS",
+                         {"tooltip": "可选：连 XHCY API Settings 节点，api_key 留空时用那里的。"}),
         }}
 
-    def design(self, prompt, preview_text, api_key, base_url=DEFAULT_BASE_URL):
+    def design(self, prompt, preview_text, api_key, base_url=DEFAULT_BASE_URL, settings=None):
         if not (prompt or "").strip() or not (preview_text or "").strip():
             raise XHCYError("音色描述和试听文本都不能为空")
+        api_key, base_url = settings_credentials(settings, api_key, base_url)
         api_key, base_url = resolve_credentials(api_key, base_url)
         client = XHCYClient(api_key, base_url)
         result = client.voice_design(
@@ -255,16 +265,20 @@ class XHCYVoiceClone:
             "model": (["speech-2.8-hd", "speech-2.8-turbo"], {"default": "speech-2.8-hd",
                        "tooltip": "试听用的合成模型（不填试听文本时不用）。"}),
             **_common_inputs(),
+        }, "optional": {
+            "settings": ("XHCY_SETTINGS",
+                         {"tooltip": "可选：连 XHCY API Settings 节点，api_key 留空时用那里的。"}),
         }}
 
     def clone(self, audio, voice_id, preview_text, model,
-              api_key, base_url=DEFAULT_BASE_URL):
+              api_key, base_url=DEFAULT_BASE_URL, settings=None):
         voice_id = (voice_id or "").strip()
         if not voice_id:
             raise XHCYError("请给新音色填写 voice_id")
         raw = comfy_audio_to_wav_bytes(audio)
         if len(raw) > 20 * 1024 * 1024:
             raise XHCYError("参考音频超过 20MB，请剪短后再连接")
+        api_key, base_url = settings_credentials(settings, api_key, base_url)
         api_key, base_url = resolve_credentials(api_key, base_url)
         client = XHCYClient(api_key, base_url)
         uploaded = client.upload_audio_file("clone.wav", raw, "voice_clone")
@@ -303,12 +317,16 @@ class XHCYASR:
             "response_format": (["json", "verbose_json", "srt", "vtt"],
                                 {"default": "json"}),
             **_common_inputs(),
+        }, "optional": {
+            "settings": ("XHCY_SETTINGS",
+                         {"tooltip": "可选：连 XHCY API Settings 节点，api_key 留空时用那里的。"}),
         }}
 
-    def transcribe(self, audio, response_format, api_key, base_url=DEFAULT_BASE_URL):
+    def transcribe(self, audio, response_format, api_key, base_url=DEFAULT_BASE_URL, settings=None):
         raw = comfy_audio_to_wav_bytes(audio)
         if len(raw) > 50 * 1024 * 1024:
             raise XHCYError("音频超过 50MB，请剪短后再连接")
+        api_key, base_url = settings_credentials(settings, api_key, base_url)
         api_key, base_url = resolve_credentials(api_key, base_url)
         client = XHCYClient(api_key, base_url)
         result = client.asr("audio.wav", raw, response_format)
@@ -340,9 +358,13 @@ class XHCYVoiceList:
             "voice_type": (["all", "system", "voice_cloning", "voice_generation"],
                            {"default": "all"}),
             **_common_inputs(),
+        }, "optional": {
+            "settings": ("XHCY_SETTINGS",
+                         {"tooltip": "可选：连 XHCY API Settings 节点，api_key 留空时用那里的。"}),
         }}
 
-    def list_voices(self, voice_type, api_key, base_url=DEFAULT_BASE_URL):
+    def list_voices(self, voice_type, api_key, base_url=DEFAULT_BASE_URL, settings=None):
+        api_key, base_url = settings_credentials(settings, api_key, base_url)
         api_key, base_url = resolve_credentials(api_key, base_url)
         client = XHCYClient(api_key, base_url)
         result = client.get_voice(voice_type)
