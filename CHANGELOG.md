@@ -7,6 +7,12 @@ Comfy Registry 发布工作流（`publish_action.yml`，需要仓库 secret
 `python scripts/run_mock_tests.py`（CI 同款，Linux + Windows 双跑；
 Actions 起不来时以本地绿灯为准并写进提交说明）。
 
+## 1.3.0（2026-12-15）
+
+- H3 参考节点新增 MiniMax-H3-Manju（仅参考模式：必须接参考图、不接音频/参考视频，9:16/16:9）。
+- H3-Lite 参数对齐现网：分辨率放开 480P–2K；模式只剩文生/参考，首尾帧节点不再列 Lite。
+- 新增 magi-2 三个节点（文生 / 首尾帧 / 多模态参考，1080P，4–30 秒，图≤10/视频≤5/音频≤5）。
+
 ## 1.2.0（2026-12-15）
 
 - Nano Banana 节点新增 gemini-nano-banana-3（NB3）：1K/2K/4K/8K、mask 局部重绘

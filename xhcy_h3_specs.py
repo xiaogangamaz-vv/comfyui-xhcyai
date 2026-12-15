@@ -1,13 +1,17 @@
 """MiniMax H3 家族规格表。
 
-数据来源（2026-10-15 核对）：
+数据来源（2026-12-15 核对）：
     * ``GET https://ai.xhcyai.org/api/video/models``
 三个 H3 节点（文生 / 首尾帧 / 多模态参考）共用这一份，改参数只需改这里。
 
-站点当前（2026-10-15）的规格：
+站点当前（2026-12-15）的规格：
 
     MiniMax-H3          480P / 768P / 1080P / 2K    4–30 秒   7 种比例
-    MiniMax-H3-Lite     480P / 768P                 1–15 秒   4 种比例
+    MiniMax-H3-Lite     480P / 768P / 1080P / 2K    1–15 秒   4 种比例
+    MiniMax-H3-Manju    480P / 768P / 1080P / 2K    1–15 秒   9:16 / 16:9
+
+2026-12-15 对齐：Lite 分辨率放开到 2K，但模式只剩 text/reference
+（不再支持首尾帧）；Manju 只有 reference 模式，必须接参考图、不接音频。
 
 相比上一版有两点必须注意：
     * **MiniMax-H3-Max 已下线。** 后端 IsVideoModel 的白名单只有 H3 与
@@ -22,31 +26,38 @@
 
 from __future__ import annotations
 
-# 后端白名单：只有这两个模型名是被承认的
-MODELS = ["MiniMax-H3", "MiniMax-H3-Lite"]
+MODELS = ["MiniMax-H3", "MiniMax-H3-Lite", "MiniMax-H3-Manju"]
+# 按模式拆分：文生 / 首尾帧 / 参考节点各自只列真能跑的变体
+TEXT_MODELS = ["MiniMax-H3", "MiniMax-H3-Lite"]
+FRAME_MODELS = ["MiniMax-H3"]
+REFERENCE_MODELS = ["MiniMax-H3", "MiniMax-H3-Lite", "MiniMax-H3-Manju"]
 
 _FULL_RATIOS = ["adaptive", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"]
 _LITE_RATIOS = ["adaptive", "16:9", "9:16", "1:1"]
 
 RESOLUTION_LIMITS = {
     "MiniMax-H3": ["480P", "768P", "1080P", "2K"],
-    "MiniMax-H3-Lite": ["480P", "768P"],
+    "MiniMax-H3-Lite": ["480P", "768P", "1080P", "2K"],
+    "MiniMax-H3-Manju": ["480P", "768P", "1080P", "2K"],
 }
 
 DURATION_LIMITS = {
     "MiniMax-H3": (4, 30),
     "MiniMax-H3-Lite": (1, 15),
+    "MiniMax-H3-Manju": (1, 15),
 }
 
 RATIO_LIMITS = {
     "MiniMax-H3": _FULL_RATIOS,
     "MiniMax-H3-Lite": _LITE_RATIOS,
+    "MiniMax-H3-Manju": ["9:16", "16:9"],
 }
 
 # 各模型开放的生成模式（仅用于提示；节点按功能拆分）
 MODES = {
     "MiniMax-H3": ["text", "first_last_frame", "reference", "regeneration_768p_to_2k", "context_ir"],
-    "MiniMax-H3-Lite": ["text", "first_last_frame", "reference"],
+    "MiniMax-H3-Lite": ["text", "reference"],
+    "MiniMax-H3-Manju": ["reference"],
 }
 
 # 素材数量上限（逐项对齐站点 /api/video/models 返回的 limits，2026-10-23 核对）
@@ -66,6 +77,12 @@ REFERENCE_LIMITS = {
         # 该档的首尾帧工作流要求首尾都给，且音频必须搭配至少一张图
         "first_last_frame_pair_required": 1,
         "audio_requires_image": 1,
+    },
+    "MiniMax-H3-Manju": {
+        "reference_images": 9,
+        "reference_videos": 0,
+        "reference_audios": 0,
+        "reference_image_required": 1,
     },
 }
 
