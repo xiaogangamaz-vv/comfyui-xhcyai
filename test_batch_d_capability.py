@@ -91,7 +91,8 @@ class BatchDTests(unittest.TestCase):
                              "xhcy_gpt_image_25", "xhcy_seedream_v5",
                              "xhcy_grok_image", "xhcy_chat", "xhcy_minimax_h3",
                              "xhcy_magi2_frames", "xhcy_voice_design",
-                             "xhcy_asr",
+                             "xhcy_asr", "xhcy_minimax_h3_submit",
+                             "xhcy_minimax_h3_ref_submit", "xhcy_video_collect",
                              "LoadImage", "PreviewImage", "PreviewAudio"}
         files = sorted((root / "workflows").glob("*.json"))
         self.assertGreaterEqual(len(files), 3)
