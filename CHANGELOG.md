@@ -7,6 +7,21 @@ Comfy Registry 发布工作流（`publish_action.yml`，需要仓库 secret
 `python scripts/run_mock_tests.py`（CI 同款，Linux + Windows 双跑；
 Actions 起不来时以本地绿灯为准并写进提交说明）。
 
+## 1.6.0（2026-12-16）
+
+- 视频并发提交/收集：H3 文生/首尾帧/多模态参考/再生成、magi-2 三节点、视频超分
+  共 8 个「并发提交」孪生节点 + 视频并发收集（8 个 VIDEO 槽 + status + saved_paths，
+  失败逐项显形带 task_id）。独立视频线程池默认 4 路、未完成上限 8，
+  环境变量 XHCY_VIDEO_CONCURRENT_WORKERS / XHCY_VIDEO_CONCURRENT_MAX_PENDING 可调。
+  点取消停池中全部任务；已提交到平台的任务取消不了、照常扣费。
+- 幂等键：所有 post_json 提交带 Idempotency-Key（一逻辑提交一 UUID，
+  502/503/504 自动重试复用同键），平台已收下时第二次被 409 拦住不重复扣费，
+  409 文案明示「已被平台收下，不要重复提交」。
+- 素材预算改 thread-local（并发不串账）；网关超时/409 找回任务时，
+  同模型时间窗内多个候选宁可明示失败列出 task_id，也不猜兄弟任务。
+- 视频节点新增 seed 重抽控制（本地缓存开关，不发给接口，同图像口径）。
+- 示例工作流补齐到 16 个（新增视频并发批量、H3 参考并发）。
+
 ## 1.5.0（2026-12-15）
 
 - 并发提交/收集：五个图像节点各有一个「并发提交」孪生节点（输入相同，提交即返回
