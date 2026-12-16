@@ -7,6 +7,12 @@ Comfy Registry 发布工作流（`publish_action.yml`，需要仓库 secret
 `python scripts/run_mock_tests.py`（CI 同款，Linux + Windows 双跑；
 Actions 起不来时以本地绿灯为准并写进提交说明）。
 
+## 1.6.1（2026-12-16）
+
+- 新建节点 seed 默认 randomize（web/xhcy_seed_randomize.js，nodeCreated 时设）：
+  每次 Queue 换 seed 真跑并扣费，不用手动改 seed 重跑。只对新建节点生效，
+  已保存工作流里的 fixed 设置加载时不变；切回 fixed 恢复防重复扣费缓存。
+
 ## 1.6.0（2026-12-16）
 
 - 视频并发提交/收集：H3 文生/首尾帧/多模态参考/再生成、magi-2 三节点、视频超分

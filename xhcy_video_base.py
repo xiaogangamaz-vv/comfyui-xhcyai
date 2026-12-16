@@ -545,7 +545,7 @@ class XHCYVideoBase:
                     {
                         "default": 0, "min": 0, "max": 2147483647,
                         "control_after_generate": True,
-                        "tooltip": "重抽控制（本地缓存开关，不发给接口）：参数和 seed 都不变时走 ComfyUI 缓存，不重新生成、不扣费；改 seed（或设为 randomize/increment）就会重新生成并再次扣费。平台 seed 参数未核实，所以 seed 不保证同片复现。",
+                        "tooltip": "重抽控制（本地缓存开关，不发给接口）：新建节点默认 randomize，每次 Queue 换 seed 真跑并扣费；切回 fixed 且参数不变时走 ComfyUI 缓存，不重新生成、不扣费（防重复扣费）。平台 seed 参数未核实，所以 seed 不保证同片复现。",
                     },
                 ),
                 "max_poll_attempts": (
