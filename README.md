@@ -38,7 +38,7 @@ XHCY AI（[ai.xhcyai.org](https://ai.xhcyai.org)）的 ComfyUI 节点。
 - 音频：语音合成（speech-2.8）、音色设计/复刻、语音识别、音色列表
 - 并发提交/收集（图像、视频并行批量；视频默认 4 路）、API Settings 全局设置
 
-示例工作流在 `workflows/` 目录（16 个：文生图、多参考、mask、图像/视频并发批量、视频、TTS/ASR 等），拖进 ComfyUI 即可。图像/视频节点带 seed 重抽控制：参数与 seed 都不变时走缓存不扣费，改 seed 才重新生成扣费。提交带幂等键，网络重试不会重复扣费。
+示例工作流在 `workflows/` 目录（16 个：文生图、多参考、mask、图像/视频并发批量、视频、TTS/ASR 等），拖进 ComfyUI 即可。图像/视频节点带 seed 重抽控制：新建节点默认 randomize，每次 Queue 真跑扣费；切回 fixed 且参数不变时走缓存不扣费。提交带幂等键，网络重试不会重复扣费。
 - Seedance 2.0：已下线，节点保留只为旧工作流能打开，运行会在提交前说明
 - 视频超分：按任务号或公网视频地址提升分辨率
 
@@ -50,6 +50,8 @@ XHCY AI（[ai.xhcyai.org](https://ai.xhcyai.org)）的 ComfyUI 节点。
 各变体支持的分辨率、时长和比例不同。选到当前变体不支持的组合时，节点会在提交前说明。
 
 ## 近期更新
+
+- 1.6.1（2026-12-16）：新建节点 seed 默认 randomize（每次 Queue 真跑），切 fixed 防重复扣费。详见 CHANGELOG.md。
 
 - 1.6.0（2026-12-16）：视频并发提交/收集、幂等键防重复扣费、视频 seed。详见 CHANGELOG.md。
 
