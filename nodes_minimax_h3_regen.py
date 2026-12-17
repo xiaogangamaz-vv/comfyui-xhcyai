@@ -126,6 +126,7 @@ class XHCYMiniMaxH3Regeneration(XHCYVideoBase):
                         "tooltip": (
                             "秒。输出长度跟随源视频，请填源视频时长。"
                             "超出 4～30 秒会自动收进区间。"
+                            "再生成不按「超 15 秒 2 倍」计费。"
                         ),
                     },
                 ),

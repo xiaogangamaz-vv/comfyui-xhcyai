@@ -520,11 +520,20 @@ def _read_body(response: requests.Response, max_bytes: int) -> bytes:
 
 
 def model_supports_quality(model: str) -> bool:
-    """gpt-image 2.5 / 2.6 tiers accept quality. Banana-family ids never do."""
+    """GPT-Image family ids accept quality. Banana-family ids never do.
+
+    Site registration (2026-12-17 reconciliation): gpt-image-2 and the
+    2.5 / 2.6 tiers declare quality; gpt-image-2-vip is not registered
+    separately and follows the site policy fallback, so it is treated as
+    the base model here (unverified, see the GPT Image 2 node tooltip).
+    """
     if model_rejects_quality(model):
         return False
-    # "gpt-image-2" and "gpt-image-2-vip" do not match; "gpt-image-2.6" does.
-    return (model or "").strip().lower().startswith("gpt-image-2.")
+    name = (model or "").strip().lower()
+    return name.startswith("gpt-image-2.") or name in (
+        "gpt-image-2",
+        "gpt-image-2-vip",
+    )
 
 
 class XHCYError(RuntimeError):
@@ -581,6 +590,20 @@ def _http_error(response: requests.Response, context: str) -> XHCYError:
         )
     if code == 400:
         return XHCYError(f"{context}被服务端拒绝（HTTP 400）{suffix}")
+    if code in (401, 403) and _payload_mentions(
+        response, "upstream provider authentication failed"
+    ):
+        # The gateway maps an upstream 401/403 to this exact phrase and drops
+        # the upstream body. It is the site channel's credential being
+        # rejected, not the user's api_key -- say so, or users rotate keys
+        # that were never the problem. suffix keeps the request id.
+        return XHCYError(
+            f"站点上游通道鉴权失败（HTTP {code} upstream provider "
+            "authentication failed）。这条来自网关——它拿自己的凭证去调用"
+            "官方接口时被拒，通常与本地 api_key 无关。同一个模型换成别的 "
+            "key 往往一样失败，属于站点该模型的通道暂时不可用：先换一个"
+            "当前可用的模型跑，同时把下面这条报给站方" + suffix
+        )
     if code == 401:
         return XHCYError("访问密钥错误或已失效（HTTP 401），请检查 api_key")
     if code == 403:

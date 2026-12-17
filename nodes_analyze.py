@@ -102,8 +102,10 @@ def unavailable_model_message(model, current_ids) -> str:
 
 
 VISION_HINT = (
-    "只有视觉模型能看图。不在当前清单里的模型会保留原来的 ID，"
-    "运行前请改选一个当前模型。"
+    "只有视觉模型能看图。"
+    "claude-fable-5、claude-fable-5-1、claude-opus-5-5 不在站点当前公开清单中，"
+    "已按已下线处理：只为旧工作流保留原 ID，选中后提交前会停下并要求重选，"
+    "不会发出请求。"
 )
 
 # 报错时列给用户看的可选视觉模型

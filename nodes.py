@@ -37,8 +37,20 @@ _MAX_IMAGES = 16
 _MAX_EDGE = 2048
 _MAX_IMAGE_BYTES = 10 * 1024 * 1024
 _MAX_TOTAL_BYTES = 50 * 1024 * 1024
-_MODEL_LIST = ["gemini-2.5-flash-image", "nano-banana-2", "nano-banana-pro", "gemini-nano-banana-2.1"]  # gemini-2.5-flash-image delisted 2026-12-15: ID kept for old workflows, generate() refuses it before submit
-_IMAGE_SIZE_LIST = ["1K", "2K", "4K"]
+# gemini-2.5-flash-image delisted 2026-12-15: ID kept for old workflows,
+# generate() refuses it before submit. gemini-nano-banana-3 + 8K added
+# 2026-12-17 (1.7.0): appended at the end so saved workflows keep their
+# widget values; execution delegates to XHCYNanoBanana, which already
+# supports NB3 / 8K. 8K is NB3-only; other models are refused pre-submit
+# (or auto-switched with a note, same as the main node).
+_MODEL_LIST = ["gemini-2.5-flash-image", "nano-banana-2", "nano-banana-pro", "gemini-nano-banana-2.1", "gemini-nano-banana-3"]
+_IMAGE_SIZE_LIST = ["1K", "2K", "4K", "8K"]
+_MODEL_TOOLTIP = (
+    "旧兼容节点，执行走主节点 XHCY Nano Banana 同一套逻辑。"
+    "gemini-nano-banana-3 支持 8K；8K 只对它开放。"
+    "gemini-2.5-flash-image 已下线，选中后不会提交，请重选。"
+)
+_IMAGE_SIZE_TOOLTIP = "分辨率档位。8K 仅 gemini-nano-banana-3 支持。"
 _REPLY_TYPE_LIST = ["json", "async", "stream"]
 _UPSTREAM_STATUS_TEXT = {
     "input_moderation": "输入违规：提示词或参考图触发内容审核",
@@ -271,7 +283,7 @@ def _normalize_generation_parameters(
     if ratio not in allowed_ratios:
         raise ValueError(f"画面比例参数无效：{ratio or '<空>'}")
     if size not in allowed_sizes:
-        raise ValueError(f"图像尺寸参数无效：{size or '<空>'}；只允许 1K、2K、4K")
+        raise ValueError(f"图像尺寸参数无效：{size or '<空>'}；只允许 1K、2K、4K、8K")
     if reply not in allowed_replies:
         raise ValueError("历史兼容参数无效；请重新添加新版节点")
 
@@ -333,7 +345,7 @@ class ComfyuiXinghuoNanoBanana:
         return {
             "required": {
                 "prompt": ("STRING", {"multiline": True, "default": ""}),
-                "model": (_MODEL_LIST, {"default": "nano-banana-2"}),
+                "model": (_MODEL_LIST, {"default": "nano-banana-2", "tooltip": _MODEL_TOOLTIP}),
                 "api_key": ("STRING", {"default": "", "multiline": False, "defaultInput": True, "tooltip": "可直接填写，或连接 TEXT/STRING 节点"}),
                 "aspect_ratio": (
                     _BASE_RATIOS + _EXTENDED_RATIOS,
@@ -346,7 +358,7 @@ class ComfyuiXinghuoNanoBanana:
                         ),
                     },
                 ),
-                "image_size": (_IMAGE_SIZE_LIST, {"default": "1K"}),
+                "image_size": (_IMAGE_SIZE_LIST, {"default": "1K", "tooltip": _IMAGE_SIZE_TOOLTIP}),
                 # Retained solely to keep existing workflows' widget positions stable.
                 # The documented draw endpoint always uses webHook='-1' polling below.
                 "reply_type": (_REPLY_TYPE_LIST, {"default": "async", "tooltip": "历史兼容参数；固定使用异步查询"}),
@@ -538,7 +550,7 @@ class ComfyuiXinghuoNanoBananaV3(ComfyuiXinghuoNanoBanana):
         return {
             "required": {
                 "prompt": ("STRING", {"multiline": True, "default": ""}),
-                "model": (_MODEL_LIST, {"default": "nano-banana-2"}),
+                "model": (_MODEL_LIST, {"default": "nano-banana-2", "tooltip": _MODEL_TOOLTIP}),
                 "api_key": (
                     "STRING",
                     {
@@ -559,7 +571,7 @@ class ComfyuiXinghuoNanoBananaV3(ComfyuiXinghuoNanoBanana):
                         ),
                     },
                 ),
-                "image_size": (_IMAGE_SIZE_LIST, {"default": "1K"}),
+                "image_size": (_IMAGE_SIZE_LIST, {"default": "1K", "tooltip": _IMAGE_SIZE_TOOLTIP}),
                 "max_poll_attempts": ("INT", {"default": 300, "min": 1, "max": 1000}),
                 "poll_interval": ("INT", {"default": 5, "min": 1, "max": 60}),
             },

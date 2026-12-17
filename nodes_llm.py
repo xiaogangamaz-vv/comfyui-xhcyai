@@ -116,7 +116,12 @@ class XHCYChat:
                     model_combo_values(),
                     {
                         "default": DEFAULT_MODEL,
-                        "tooltip": "当前公开的语言 / 对话模型。已下线的模型会保留原 ID，运行前请重选。",
+                        "tooltip": (
+                            "当前公开的语言 / 对话模型。"
+                            "claude-fable-5、claude-fable-5-1、claude-opus-5-5 "
+                            "不在站点当前公开清单中，已按已下线处理：只为旧工作流"
+                            "保留原 ID，选中后提交前会停下并要求重选，不会发出请求。"
+                        ),
                     },
                 ),
                 "api_key": (

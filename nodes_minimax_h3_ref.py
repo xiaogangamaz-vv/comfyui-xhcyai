@@ -26,6 +26,7 @@ try:
     from .xhcy_h3_specs import DEFAULT_RATIO as _DEFAULT_RATIO
     from .xhcy_h3_specs import DEFAULT_RESOLUTION as _DEFAULT_RESOLUTION
     from .xhcy_h3_specs import DURATION_LIMITS as _DURATION_LIMITS
+    from .xhcy_h3_specs import DURATION_TOOLTIP as _DURATION_TOOLTIP
     from .xhcy_h3_specs import REFERENCE_MODELS as _MODELS
     from .xhcy_h3_specs import PROMPT_MAX_CHARS as _PROMPT_MAX_CHARS
     from .xhcy_h3_specs import RATIO_LIMITS as _RATIO_LIMITS
@@ -45,6 +46,7 @@ except ImportError:  # 允许单文件直接运行调试
     from xhcy_h3_specs import DEFAULT_RATIO as _DEFAULT_RATIO  # type: ignore
     from xhcy_h3_specs import DEFAULT_RESOLUTION as _DEFAULT_RESOLUTION  # type: ignore
     from xhcy_h3_specs import DURATION_LIMITS as _DURATION_LIMITS  # type: ignore
+    from xhcy_h3_specs import DURATION_TOOLTIP as _DURATION_TOOLTIP  # type: ignore
     from xhcy_h3_specs import REFERENCE_MODELS as _MODELS  # type: ignore
     from xhcy_h3_specs import PROMPT_MAX_CHARS as _PROMPT_MAX_CHARS  # type: ignore
     from xhcy_h3_specs import RATIO_LIMITS as _RATIO_LIMITS  # type: ignore
@@ -120,6 +122,7 @@ class XHCYMiniMaxH3Reference(io.ComfyNode, XHCYVideoBase):
     RESOLUTION_LIMITS = _RESOLUTION_LIMITS
     RATIO_LIMITS = _RATIO_LIMITS
     DURATION_LIMITS = _DURATION_LIMITS
+    DURATION_TOOLTIP = _DURATION_TOOLTIP
     # 素材数量上限按站点 limits 逐模型校验（Lite 没有参考视频）
     MEDIA_LIMITS = _REFERENCE_LIMITS
     PROMPT_MAX_CHARS = _PROMPT_MAX_CHARS
@@ -189,7 +192,7 @@ class XHCYMiniMaxH3Reference(io.ComfyNode, XHCYVideoBase):
                     default=_DEFAULT_DURATION,
                     min=1,
                     max=60,
-                    tooltip="时长（秒）。超出所选模型范围时会自动收进合法区间并提示。",
+                    tooltip=_DURATION_TOOLTIP,
                 ),
                 io.Combo.Input(
                     "ratio",

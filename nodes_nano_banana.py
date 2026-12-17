@@ -98,7 +98,8 @@ class XHCYNanoBanana(XHCYImageBase):
         "按比例 + 档位提交（不再用 1K 像素框判断 nano-banana-pro）：\n"
         "· nano-banana-2 —— 10 种比例 × 1K / 2K / 4K。"
         "实测 9:16+4K 出 3072x5504，16:9+2K 出 2752x1536\n"
-        "· gemini-nano-banana-2.1 —— 同样 10 种比例 × 1K / 2K / 4K\n"
+        "· gemini-nano-banana-2.1 —— 同样 10 种比例 × 1K / 2K / 4K，"
+        "另有 google_search / image_search 开关与 thinking_level（minimal/high）\n"
         "· nano-banana-pro —— 同样 10 种比例 × 1K / 2K / 4K。"
         "非 auto 提交 aspect_ratio + image_size；auto 只传 image_size。"
         "选 2K/4K 仍提交 nano-banana-pro，不会自动换成 nano-banana-2\n"
@@ -139,6 +140,16 @@ class XHCYNanoBanana(XHCYImageBase):
         "output_format": (
             ["auto", "png", "jpeg"], "auto",
             "输出格式。仅 gemini-nano-banana-3 支持（png/jpeg）；auto 不传。",
+        ),
+        "google_search": (
+            ["auto", "true", "false"], "auto",
+            "Google 联网搜索。仅 gemini-nano-banana-2.1 支持，开启不另收费；"
+            "auto 不传，true 开启，false 明确关闭。",
+        ),
+        "image_search": (
+            ["auto", "true", "false"], "auto",
+            "Google 识图搜索。仅 gemini-nano-banana-2.1 支持，开启不另收费；"
+            "auto 不传，true 开启，false 明确关闭。",
         ),
     }
     MODEL_SIZES = _MODEL_SIZES
@@ -239,6 +250,15 @@ class XHCYNanoBanana(XHCYImageBase):
                     f"模型「{model}」不支持 {name}，本次不会提交。"
                     "请改回 auto，或换 gemini-nano-banana-3。"
                 )
+        for name in ("google_search", "image_search"):
+            if name in payload:
+                if model != "gemini-nano-banana-2.1":
+                    raise XHCYError(
+                        f"模型「{model}」不支持 {name}，本次不会提交。"
+                        "请改回 auto，或换 gemini-nano-banana-2.1。"
+                    )
+                # 站点字段是布尔指针：显式 false 与不传不同，原样保留。
+                payload[name] = payload[name] == "true"
         if payload.get("background") == "transparent" and payload.get("output_format") == "jpeg":
             raise XHCYError("transparent 背景不能配 jpeg 输出，本次不会提交。请改 png 或 auto。")
         return payload

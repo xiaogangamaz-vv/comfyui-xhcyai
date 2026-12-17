@@ -12,7 +12,7 @@ from unittest import mock
 
 import requests
 
-from xhcy_client import XHCYClient
+from xhcy_client import XHCYClient, _http_error
 
 
 def _content_type(headers) -> str:
@@ -188,3 +188,47 @@ class RequestHeaderTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class _ErrorResp:
+    def __init__(self, status_code, message):
+        self.status_code = status_code
+        self._payload = {"error": {"message": message}}
+        self.text = message
+
+    def json(self):
+        return self._payload
+
+
+class UpstreamAuthErrorWordingTests(unittest.TestCase):
+    def test_upstream_auth_403_blames_channel_not_local_key(self):
+        err = _http_error(
+            _ErrorResp(
+                403,
+                "upstream provider authentication failed; "
+                "request id: req-123",
+            ),
+            "对话请求",
+        )
+        text = str(err)
+        self.assertIn("站点上游通道鉴权失败", text)
+        self.assertIn("与本地 api_key 无关", text)
+        self.assertIn("req-123", text)
+        self.assertNotIn("没有调用权限", text)
+
+    def test_upstream_auth_401_same_wording(self):
+        err = _http_error(
+            _ErrorResp(401, "upstream provider authentication failed"),
+            "对话请求",
+        )
+        self.assertIn("站点上游通道鉴权失败（HTTP 401", str(err))
+
+    def test_generic_403_and_401_unchanged(self):
+        self.assertIn(
+            "没有调用权限或账户不可用",
+            str(_http_error(_ErrorResp(403, "forbidden"), "对话请求")),
+        )
+        self.assertIn(
+            "访问密钥错误或已失效",
+            str(_http_error(_ErrorResp(401, "invalid key"), "对话请求")),
+        )

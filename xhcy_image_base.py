@@ -203,6 +203,47 @@ def resolve_credentials(api_key, base_url) -> tuple[str, str]:
     return _resolve_credentials(api_key, base_url)
 
 
+# GPT-Image 家族共用的额外参数（站点 image-contract 登记，2026-12-17 对账）：
+# gpt-image-2 / 2.5 / 2.5-flare / 2.5-sunburst / 2.6-flare / 2.6-sunburst
+# 都登记了 background / output_format / output_compression / moderation。
+# gpt-image-2-vip 未单独登记、走站点策略回退，是否同集未核实（见该节点 tooltip）。
+# 两个 GPT 节点共用这一份定义，避免两处副本漂移。
+GPT_EXTRA_INPUTS = {
+    "background": (
+        ["auto", "opaque", "transparent"], "auto",
+        "背景。transparent 为透明背景（需配 png 或 webp，不能配 jpeg）；"
+        "auto 不传。下游 IMAGE 张量不含 alpha，透明图看落盘文件。",
+    ),
+    "output_format": (
+        ["auto", "png", "jpeg", "webp"], "auto",
+        "输出格式。auto 不传；transparent 背景不能配 jpeg；"
+        "output_compression 不能配 png。",
+    ),
+    "moderation": (
+        ["auto", "low"], "auto",
+        "内容审核强度。low 为较宽松档；auto 不传。",
+    ),
+}
+GPT_EXTRA_INT_INPUTS = {
+    "output_compression": (
+        0, 100,
+        "输出压缩率 0–100（仅 jpeg / webp，png 会被站点拒绝）。"
+        "-1 表示不指定、不传。",
+    ),
+}
+
+
+def check_gpt_extra_payload(payload: dict) -> None:
+    """GPT 家族额外参数的组合校验，两个 GPT 节点共用。"""
+    if payload.get("background") == "transparent" and payload.get("output_format") == "jpeg":
+        raise XHCYError("transparent 背景不能配 jpeg 输出，本次不会提交。请改 png / webp 或 auto。")
+    if "output_compression" in payload and payload.get("output_format") == "png":
+        raise XHCYError(
+            "output_compression 不能配 png 输出，本次不会提交。"
+            "请把 output_format 改 jpeg / webp，或把 output_compression 改回 -1。"
+        )
+
+
 class XHCYImageBase:
     """Base class shared by every XHCY image node.
 
@@ -269,6 +310,9 @@ class XHCYImageBase:
     # 额外下拉参数：{字段名: (候选, 默认值, tooltip)}，值不是 auto/空才进请求体。
     # 子类用 extra_payload() 做类型转换或逐模型校验。
     EXTRA_INPUTS: dict = {}
+    # 额外整数参数：{字段名: (最小值, 最大值, tooltip)}。默认 -1 表示不传
+    # （output_compression 这类 0 也是合法值的字段，没法用 0 表示「不指定」）。
+    EXTRA_INT_INPUTS: dict = {}
     # 一次生成张数上限；>1 时节点多一个 count 输入。
     COUNT_MAX = 1
     NODE_ID = "xhcy_image_base"
@@ -405,6 +449,11 @@ class XHCYImageBase:
         inputs: dict = {}
         for name, (choices, default, tooltip) in cls.EXTRA_INPUTS.items():
             inputs[name] = (list(choices), {"default": default, "tooltip": tooltip})
+        for name, (low, high, tooltip) in cls.EXTRA_INT_INPUTS.items():
+            inputs[name] = (
+                "INT",
+                {"default": -1, "min": -1, "max": high, "tooltip": tooltip},
+            )
         if cls.COUNT_MAX > 1:
             inputs["count"] = (
                 "INT",
@@ -421,6 +470,16 @@ class XHCYImageBase:
             if value is None or str(value).strip() in ("", "auto"):
                 continue
             payload[name] = value
+        for name, (low, high, _tooltip) in self.EXTRA_INT_INPUTS.items():
+            value = kwargs.get(name)
+            if value is None:
+                continue
+            number = _int_param(value, name, -1, high)
+            if number < 0:
+                continue  # -1 = 不指定，不进请求体
+            if number < low:
+                raise XHCYError(f"{name} 必须在 {low} 到 {high} 之间，或填 -1 表示不指定")
+            payload[name] = number
         return payload
 
     @classmethod
@@ -542,7 +601,7 @@ class XHCYImageBase:
                     seen.append(tier)
         if seen:
             # 统一成 1K → 2K → 4K 的顺序（大小写混用也能排对）
-            order = {"1K": 0, "1.5K": 1, "2K": 2, "4K": 3, "8K": 4}
+            order = {"AUTO": -1, "1K": 0, "1.5K": 1, "2K": 2, "4K": 3, "8K": 4}
             seen.sort(key=lambda t: order.get(t.upper(), 99))
             return seen
         return list(cls.RESOLUTIONS)

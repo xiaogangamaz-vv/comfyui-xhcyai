@@ -185,8 +185,10 @@ class ImageParserTests(unittest.TestCase):
             self.assertFalse(model_supports_quality(name), name)
         self.assertTrue(model_supports_quality("gpt-image-2.6"))
         self.assertTrue(model_supports_quality("gpt-image-2.5-flare"))
-        self.assertFalse(model_supports_quality("gpt-image-2"))
-        self.assertFalse(model_supports_quality("gpt-image-2-vip"))
+        # 1.7.0 对账：gpt-image-2 站点登记了 quality；-vip 未单独登记、
+        # 走策略回退，按基版同集处理（未核实，节点 tooltip 已明示）。
+        self.assertTrue(model_supports_quality("gpt-image-2"))
+        self.assertTrue(model_supports_quality("gpt-image-2-vip"))
 
 
 class SubmitContractTests(unittest.TestCase):
@@ -652,7 +654,7 @@ class GeneratePathTests(unittest.TestCase):
         self.assertNotIn("quality", self.calls[0][2])
         self.assertNotIn("response_format", self.calls[0][2])
 
-    def test_gpt_image_26_uses_the_literal_auto_size_and_blocks_extra_quality(self):
+    def test_gpt_image_26_uses_the_literal_auto_size_and_extended_quality(self):
         done = {"status": "succeeded", "data": [{"b64_json": RED_B64}]}
         models = XHCYGPTImage25.INPUT_TYPES()["required"]["model"][0]
         self.assertEqual(
@@ -744,22 +746,37 @@ class GeneratePathTests(unittest.TestCase):
         self.assertEqual(self.calls[0][2]["quality"], "low")
         self.assertEqual(self.calls[0][2]["model"], "gpt-image-2.5-flare")
 
+        # 1.7.0 对账修正：2.6 站点登记了 xhigh / max，不再误拦。
         for model, quality in (
             ("gpt-image-2.6-flare", "xhigh"),
             ("gpt-image-2.6-sunburst", "max"),
         ):
             self.calls.clear()
+            self._run(
+                XHCYGPTImage25(),
+                responses=[dict(done)],
+                model=model,
+                aspect_ratio="1:1",
+                resolution="1k",
+                quality=quality,
+            )
+            self.assertEqual(self.calls[0][2]["model"], model)
+            self.assertEqual(self.calls[0][2]["quality"], quality)
+
+        # 基版 gpt-image-2.5 是标准四档，xhigh / max 提交前停下。
+        for quality in ("xhigh", "max"):
+            self.calls.clear()
             with self.assertRaises(XHCYError) as caught:
                 self._run(
                     XHCYGPTImage25(),
                     responses=[dict(done)],
-                    model=model,
+                    model="gpt-image-2.5",
                     aspect_ratio="1:1",
                     resolution="1k",
                     quality=quality,
                 )
             self.assertIn("不会提交", str(caught.exception))
-            self.assertIn(model, str(caught.exception))
+            self.assertIn("gpt-image-2.5", str(caught.exception))
             self.assertEqual(self.calls, [])
 
         self.calls.clear()
