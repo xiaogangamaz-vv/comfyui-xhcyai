@@ -460,6 +460,7 @@ class XHCYVideoBase:
     RESOLUTIONS: list[str] = ["480P", "768P", "1080P", "2K"]
     RATIOS: list[str] = ["adaptive", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"]
     PROMPT_TOOLTIP = "视频描述（提示词）。留空会直接报错，不会发出请求。"
+    DURATION_TOOLTIP = "时长（秒）。超出所选模型范围时会自动收进合法区间并提示。"
     NODE_ID = "xhcy_video_base"
     OUTPUT_PREFIX = "xhcy_video"
     CATEGORY = "XHCY/Video"
@@ -533,7 +534,7 @@ class XHCYVideoBase:
                         "default": cls.DEFAULT_DURATION,
                         "min": 1,
                         "max": 60,
-                        "tooltip": "时长（秒）。超出所选模型范围时会自动收进合法区间并提示。",
+                        "tooltip": cls.DURATION_TOOLTIP,
                     },
                 ),
                 "ratio": (

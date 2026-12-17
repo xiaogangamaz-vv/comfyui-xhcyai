@@ -89,6 +89,15 @@ REFERENCE_LIMITS = {
 # 站点 prompt_max（两个变体都是 7000）
 PROMPT_MAX_CHARS = 7000
 
+# 价格提示（站点公开定价说明，2026-12-17 核对）：MiniMax-H3 超过 15 秒的
+# 视频生成，输出与参考素材按对应单价的 2 倍计；再生成与 Context IR
+# 不按该倍数。Lite / Manju 上限 15 秒，不触发。
+DURATION_TOOLTIP = (
+    "时长（秒）。注意计费：MiniMax-H3 超过 15 秒时，输出与参考素材"
+    "按对应单价的 2 倍计费（再生成与 Context IR 不按该倍数）。"
+    "超出所选模型范围时会自动收进合法区间并提示。"
+)
+
 # 下拉候选的兜底值（正常路径由 XHCYVideoBase.all_resolutions() 取并集）
 RESOLUTIONS = ["480P", "768P", "1080P", "2K"]
 RATIOS = _FULL_RATIOS

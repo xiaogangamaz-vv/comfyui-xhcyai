@@ -30,10 +30,20 @@ from __future__ import annotations
 
 try:
     from .xhcy_client import XHCYError
-    from .xhcy_image_base import XHCYImageBase
+    from .xhcy_image_base import (
+        GPT_EXTRA_INPUTS,
+        GPT_EXTRA_INT_INPUTS,
+        XHCYImageBase,
+        check_gpt_extra_payload,
+    )
 except ImportError:  # allow running this file standalone for debugging
     from xhcy_client import XHCYError  # type: ignore
-    from xhcy_image_base import XHCYImageBase  # type: ignore
+    from xhcy_image_base import (  # type: ignore
+        GPT_EXTRA_INPUTS,
+        GPT_EXTRA_INT_INPUTS,
+        XHCYImageBase,
+        check_gpt_extra_payload,
+    )
 
 
 _RATIOS = [
@@ -134,7 +144,11 @@ class XHCYGPTImage2(XHCYImageBase):
         "· 站点契约：边长必须是 16 的倍数、长边 ≤ 3840、总像素 ≤ 8.3MP\n"
         "· 1K / 2K / 4K 三档都实测出图（如 2048x2048、3840x2160、2160x3840）\n"
         "· 14 种画幅全开；4096x4096 这类超过 8.3MP 的会被站点拒\n"
-        "两个变体能力一致，按需选；要最稳就选 -vip。"
+        "两个变体能力一致，按需选；要最稳就选 -vip。\n"
+        "画质（auto / low / medium / high）与 background / output_format / "
+        "output_compression / moderation 按站点登记开放（默认不传）。"
+        "注意：-vip 未在站点参数表单独登记、走策略回退，是否与基版同集未核实；"
+        "若 -vip 选了非 auto 被站点拒绝，把对应参数改回 auto 即可。"
     )
 
     RATIOS = _RATIOS
@@ -143,7 +157,13 @@ class XHCYGPTImage2(XHCYImageBase):
     MODEL_SIZES = _MODEL_SIZES
     RESOLUTION_LIMITS = _RESOLUTION_LIMITS
 
-    QUALITIES = []          # 本站未给出该家族的画质档，不显示
+    # 站点登记（2026-12-17 对账）：gpt-image-2 有 quality（标准四档）+
+    # background / output_format / output_compression / moderation。
+    # gpt-image-2-vip 未单独登记、走策略回退，暂按基版同集开放，
+    # 是否同集未核实（tooltip 已明示；默认 auto / -1 不传，不影响老工作流）。
+    QUALITIES = ["auto", "low", "medium", "high"]
+    EXTRA_INPUTS = dict(GPT_EXTRA_INPUTS)
+    EXTRA_INT_INPUTS = dict(GPT_EXTRA_INT_INPUTS)
 
     DEFAULT_MODEL = "gpt-image-2-vip"
     DEFAULT_RATIO = "1:1"
@@ -159,6 +179,11 @@ class XHCYGPTImage2(XHCYImageBase):
     @classmethod
     def resolve_size(cls, aspect_ratio: str, resolution: str, model: str | None = None) -> str:
         return super().resolve_size(aspect_ratio, resolution, model)
+
+    def extra_payload(self, model: str, kwargs: dict) -> dict:
+        payload = super().extra_payload(model, kwargs)
+        check_gpt_extra_payload(payload)
+        return payload
 
 
 NODE_CLASS_MAPPINGS = {

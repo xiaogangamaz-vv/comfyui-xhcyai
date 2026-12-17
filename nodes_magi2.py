@@ -29,6 +29,11 @@ except ImportError:  # 允许单文件直接运行调试
 
 class _Magi2Base(XHCYVideoBase):
     VARIANT_MODELS = ["magi-2"]
+    # 站点 prompt_max = 15000（/api/video/models，2026-12-16 对账）。
+    # 基类默认 7000 是 H3 / Seedance 的上限，magi-2 必须单独声明，
+    # 否则 7000 字以上的合法提示词会被本地误拦。
+    PROMPT_MAX_CHARS = 15000
+    PROMPT_TOOLTIP = "视频描述（提示词），上限 15000 字。留空会直接报错，不会发出请求。"
     RESOLUTION_LIMITS = {"magi-2": ["1080P"]}
     RATIO_LIMITS = {"magi-2": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"]}
     DURATION_LIMITS = {"magi-2": (4, 30)}
@@ -60,7 +65,7 @@ class XHCYMagi2Frames(_Magi2Base):
     NODE_ID = "xhcy_magi2_frames"
     OUTPUT_PREFIX = "xhcy_magi2_frames"
     DESCRIPTION = "XHCY AI · magi-2 首尾帧生视频（接 first_frame / last_frame）"
-    PROMPT_TOOLTIP = "描述画面怎么动起来。留空会直接报错，不会发出请求。"
+    PROMPT_TOOLTIP = "描述画面怎么动起来，上限 15000 字。留空会直接报错，不会发出请求。"
 
     @classmethod
     def material_inputs(cls):

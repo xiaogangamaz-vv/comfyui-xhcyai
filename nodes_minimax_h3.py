@@ -26,6 +26,9 @@ try:
         DURATION_LIMITS as _DURATION_LIMITS,
     )
     from .xhcy_h3_specs import (
+        DURATION_TOOLTIP as _DURATION_TOOLTIP,
+    )
+    from .xhcy_h3_specs import (
         TEXT_MODELS as _MODELS,
     )
     from .xhcy_h3_specs import (
@@ -41,6 +44,7 @@ except ImportError:  # 允许单文件直接运行调试
     from xhcy_h3_specs import DEFAULT_RATIO as _DEFAULT_RATIO  # type: ignore
     from xhcy_h3_specs import DEFAULT_RESOLUTION as _DEFAULT_RESOLUTION  # type: ignore
     from xhcy_h3_specs import DURATION_LIMITS as _DURATION_LIMITS  # type: ignore
+    from xhcy_h3_specs import DURATION_TOOLTIP as _DURATION_TOOLTIP  # type: ignore
     from xhcy_h3_specs import TEXT_MODELS as _MODELS  # type: ignore
     from xhcy_h3_specs import RATIO_LIMITS as _RATIO_LIMITS  # type: ignore
     from xhcy_h3_specs import RESOLUTION_LIMITS as _RESOLUTION_LIMITS  # type: ignore
@@ -54,6 +58,7 @@ class XHCYMiniMaxH3(XHCYVideoBase):
     RESOLUTION_LIMITS = _RESOLUTION_LIMITS
     RATIO_LIMITS = _RATIO_LIMITS
     DURATION_LIMITS = _DURATION_LIMITS
+    DURATION_TOOLTIP = _DURATION_TOOLTIP
 
     DEFAULT_MODEL = _DEFAULT_MODEL
     DEFAULT_RESOLUTION = _DEFAULT_RESOLUTION

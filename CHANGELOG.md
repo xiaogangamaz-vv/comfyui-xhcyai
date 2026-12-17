@@ -7,6 +7,33 @@ Comfy Registry 发布工作流（`publish_action.yml`，需要仓库 secret
 `python scripts/run_mock_tests.py`（CI 同款，Linux + Windows 双跑；
 Actions 起不来时以本地绿灯为准并写进提交说明）。
 
+## 1.7.0（2026-12-17）
+
+节点参数与现网对账修复批（A+B 两批一次发布，含 1.6.1 的 seed randomize）：
+
+- 修复 gpt-image-2.6 画质 xhigh / max 被节点守卫误拦（站点已登记这两档）；
+  基版 gpt-image-2.5 仍只到 high，选 xhigh / max 提交前停下。
+- GPT-Image 家族补齐额外参数：gpt-image-2 新增 quality（auto/low/medium/high）
+  与 background / output_format / output_compression / moderation；
+  2.5 / 2.6 家族补 background / output_format / output_compression /
+  moderation，2.6 另加 complexity（low/medium/high，不选时站点默认 high）。
+  默认 auto / -1 表示不传，老工作流行为不变。gpt-image-2-vip 未在站点
+  参数表单独登记，暂按基版同集开放（未核实，节点提示已明示）。
+- gemini-nano-banana-2.1 新增 google_search / image_search 开关
+  （开启不另收费；其它变体选了会在提交前停下）。
+- Seedream flash / pro 新增 count（一次 1–10 张，按张计费）；
+  图层拆分与 5.5 的 count 固定 1。flash 图层拆分分辨率新增 auto 档
+  （按输入图决定）。
+- 旧兼容节点（comfyui_xinghuo_gpt_image_2 / _nano_banana_v3）补齐
+  gemini-nano-banana-3 与 8K 档（下拉末尾追加，旧工作流值不移位）。
+- 对话 / 分析节点的 claude-fable-5、claude-fable-5-1、claude-opus-5-5
+  明示为已下线（不在站点公开清单，只保留旧工作流 ID，提交前停下）。
+- magi-2 提示词上限按站点声明为 15000 字（此前误用 H3 的 7000 上限）。
+- MiniMax-H3 时长提示增加计费说明：超过 15 秒输出与参考素材按 2 倍计
+  （再生成与 Context IR 不按该倍数）。
+- 上游通道鉴权失败（401/403 upstream provider authentication failed）
+  的报错文案改为明示与本地 api_key 无关，不再误导用户换 key。
+
 ## 1.6.1（2026-12-16）
 
 - 新建节点 seed 默认 randomize（web/xhcy_seed_randomize.js，nodeCreated 时设）：

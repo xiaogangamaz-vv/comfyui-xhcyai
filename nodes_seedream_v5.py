@@ -65,6 +65,13 @@ _ALL_VARIANTS = [
 ]
 
 _RESOLUTION_LIMITS = {name: list(_RESOLUTIONS) for name in _ALL_VARIANTS}
+# flash 图层拆分的分辨率另有 auto 档（站点公开说明：auto / 1K / 1.5K / 2K）；
+# pro 图层拆分未声明 auto。auto 时不传 size，由站点按输入图决定。
+_FLASH_LAYER_MODEL = "seedream-v5-flash/layer-decomposition"
+_RESOLUTION_LIMITS[_FLASH_LAYER_MODEL] = ["auto"] + list(_RESOLUTIONS)
+# 一次出多张（n 1–10）只对 flash / pro 普通生图开放；
+# 图层拆分与 5.5 的 n 固定 1（站点登记）。
+_COUNT_MODELS = ("seedream-v5-flash", "seedream-v5-pro")
 
 _LAYER_SUFFIX = "/layer-decomposition"
 
@@ -78,7 +85,13 @@ class XHCYSeedreamV5(XHCYImageBase):
         "同一家族的变体。flash 更快；pro 偏向细节与像素级重绘。"
         "带 /layer-decomposition 后缀的两个变体是**图层拆分**："
         "必须且只需接 1 张图，输出 1 张底图加最多 16 个图层。"
+        "flash / pro 普通生图可用 count 一次出 1–10 张（按张计费）；"
+        "图层拆分与 5.5 的 count 固定 1。flash 图层拆分的分辨率另有 auto 档"
+        "（按输入图决定，此时画幅忽略）。"
     )
+
+    # count 上限 10（flash / pro）；图层拆分与 5.5 在 extra_payload 里拦 >1。
+    COUNT_MAX = 10
 
     # 站点给出该家族的参考图上限是 10 张（图层拆分固定 1 张）
     MAX_REFERENCES = 10
@@ -107,6 +120,12 @@ class XHCYSeedreamV5(XHCYImageBase):
         ),
     }
 
+    RESOLUTION_TOOLTIP = (
+        "分辨率档位，节点会换算成接口要求的像素尺寸。"
+        "auto 只对 seedream-v5-flash/layer-decomposition 开放"
+        "（按输入图决定，画幅忽略）；其它变体选 auto 会在提交前停下。"
+    )
+
     DEFAULT_MODEL = "seedream-v5-flash"
     DEFAULT_RATIO = "1:1"
     DEFAULT_RESOLUTION = "1K"
@@ -118,7 +137,33 @@ class XHCYSeedreamV5(XHCYImageBase):
         "layer-decomposition 变体做图层拆分（需接 1 张图）"
     )
 
+    @classmethod
+    def resolve_size(cls, aspect_ratio: str, resolution: str, model: str | None = None) -> str:
+        # flash 图层拆分的 auto 档：不传 size，画幅一并忽略。
+        if resolution == "auto":
+            return "auto"
+        return super().resolve_size(aspect_ratio, resolution, model)
+
+    def guard_request(self, model, aspect_ratio, resolution, quality) -> None:
+        if resolution == "auto" and model != _FLASH_LAYER_MODEL:
+            raise XHCYError(
+                f"模型「{model}」的分辨率没有 auto 档，本次不会提交。"
+                "auto 只对 seedream-v5-flash/layer-decomposition 开放，"
+                "请改选 1K / 1.5K / 2K。"
+            )
+
     def extra_payload(self, model: str, kwargs: dict) -> dict:
+        count = kwargs.get("count", 1)
+        try:
+            count = int(count)
+        except (TypeError, ValueError):
+            count = 1
+        if count > 1 and model not in _COUNT_MODELS:
+            raise XHCYError(
+                f"模型「{model}」一次只能出 1 张（count 固定 1），本次不会提交。"
+                "要一次多张请换 seedream-v5-flash 或 seedream-v5-pro，"
+                "或把 count 改回 1。"
+            )
         payload = super().extra_payload(model, kwargs)
         if payload and model != "seedream-v5.5":
             names = "、".join(payload)

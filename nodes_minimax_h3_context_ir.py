@@ -126,6 +126,7 @@ class XHCYMiniMaxH3ContextIR:
                         "tooltip": (
                             "秒。这只是上游要求的必填项，增强结果与它无关。"
                             "超出 4～30 秒会自动收进区间。"
+                            "Context IR 按次计费，不按「超 15 秒 2 倍」计费。"
                         ),
                     },
                 ),

@@ -15,10 +15,20 @@ from __future__ import annotations
 
 try:
     from .xhcy_client import XHCYError
-    from .xhcy_image_base import XHCYImageBase
+    from .xhcy_image_base import (
+        GPT_EXTRA_INPUTS,
+        GPT_EXTRA_INT_INPUTS,
+        XHCYImageBase,
+        check_gpt_extra_payload,
+    )
 except ImportError:  # allow running this file standalone for debugging
     from xhcy_client import XHCYError  # type: ignore
-    from xhcy_image_base import XHCYImageBase  # type: ignore
+    from xhcy_image_base import (  # type: ignore
+        GPT_EXTRA_INPUTS,
+        GPT_EXTRA_INT_INPUTS,
+        XHCYImageBase,
+        check_gpt_extra_payload,
+    )
 
 
 _RATIOS = [
@@ -56,11 +66,14 @@ _RESOLUTION_LIMITS = {
     "gpt-image-2.6-sunburst": ["1k", "2k", "4k"],
 }
 
-# auto = 不指定；xhigh / max 只留给 2.5 -sunburst 的原下拉。
-# 2.6 只接受 auto / low / medium / high，其它档位在提交前停下。
+# auto = 不指定。站点登记（2026-12-17 对账）：2.5-flare / 2.5-sunburst /
+# 2.6-flare / 2.6-sunburst 的 quality 都含 xhigh / max（ExtendedQuality）；
+# 只有基版 gpt-image-2.5 是标准四档，选到 xhigh / max 在提交前停下。
+# （此前守卫把 2.6 的 xhigh / max 误拦，与现网契约冲突，1.7.0 修正。）
 _QUALITIES = ["auto", "low", "medium", "high", "xhigh", "max"]
 _GPT26_MODELS = ("gpt-image-2.6-flare", "gpt-image-2.6-sunburst")
-_GPT26_QUALITIES = {"auto", "low", "medium", "high"}
+_STANDARD_QUALITY_MODELS = ("gpt-image-2.5",)
+_EXTENDED_QUALITIES = {"xhigh", "max"}
 
 # (aspect_ratio, resolution) -> pixel size.
 # Constraints baked in: long edge <= 3840, both sides multiples of 16,
@@ -131,8 +144,11 @@ class XHCYGPTImage25(XHCYImageBase):
         "要 2K / 4K 请选 -flare 或 -sunburst。\n"
         "· gpt-image-2.6-flare / gpt-image-2.6-sunburst —— 同一张 14 画幅像素表。"
         "画幅选 auto 时提交 size=auto。"
-        "画质只接受 auto / low / medium / high；"
-        "选到 xhigh 或 max 会在提交前停下，不会发出请求，也不会换成别的模型。"
+        "画质含 xhigh / max，另外有 complexity（规划强度，low / medium / high，"
+        "不选时站点默认 high；只 2.6 两个变体支持）。\n"
+        "全家族另有 background / output_format / output_compression / moderation，"
+        "默认 auto / -1 表示不传。基版 gpt-image-2.5 的画质只到 high，"
+        "选 xhigh / max 会在提交前停下，不会发出请求，也不会换成别的模型。"
     )
 
     RATIOS = _RATIOS
@@ -144,6 +160,18 @@ class XHCYGPTImage25(XHCYImageBase):
     RESOLUTION_LIMITS = _RESOLUTION_LIMITS
 
     QUALITIES = _QUALITIES
+    # background / output_format / moderation + output_compression：
+    # 全家族登记（站点 image-contract）。complexity 只 2.6 两个变体登记，
+    # 其它变体选了非 auto 在 extra_payload 里提交前停下。
+    EXTRA_INPUTS = {
+        **GPT_EXTRA_INPUTS,
+        "complexity": (
+            ["auto", "low", "medium", "high"], "auto",
+            "规划强度。仅 gpt-image-2.6-flare / gpt-image-2.6-sunburst 支持；"
+            "auto 不传，站点默认 high。不改变价格。",
+        ),
+    }
+    EXTRA_INT_INPUTS = dict(GPT_EXTRA_INT_INPUTS)
     # 2.6 的 auto 是请求里的字面量 size，不能沿用 2.5「省略 size」的写法。
     LITERAL_AUTO_SIZE_MODELS = _GPT26_MODELS
     # 默认选 -flare：基版只认 2 种尺寸，-flare 是 14 画幅 × 1K/2K/4K 全开
@@ -163,15 +191,28 @@ class XHCYGPTImage25(XHCYImageBase):
         return model not in _GPT26_MODELS
 
     def guard_request(self, model, aspect_ratio, resolution, quality) -> None:
-        if model not in _GPT26_MODELS:
+        # 只有基版 gpt-image-2.5 是标准四档；-flare / -sunburst / 2.6
+        # 站点都登记了 xhigh / max，不要再拦（1.7.0 前守卫把 2.6 误拦）。
+        if model not in _STANDARD_QUALITY_MODELS:
             return
         chosen = str(quality or "").strip().lower()
-        if chosen in ("",) or chosen in _GPT26_QUALITIES:
+        if chosen not in _EXTENDED_QUALITIES:
             return
         raise XHCYError(
             f"{model} 的画质只接受 auto、low、medium、high。"
             f"当前是「{quality}」，本次不会提交，也不会改成其它模型。"
+            "要 xhigh / max 请换 -flare / -sunburst 或 2.6 变体。"
         )
+
+    def extra_payload(self, model: str, kwargs: dict) -> dict:
+        payload = super().extra_payload(model, kwargs)
+        if "complexity" in payload and model not in _GPT26_MODELS:
+            raise XHCYError(
+                f"模型「{model}」不支持 complexity，本次不会提交。"
+                "请改回 auto，或换 gpt-image-2.6-flare / gpt-image-2.6-sunburst。"
+            )
+        check_gpt_extra_payload(payload)
+        return payload
 
 
 NODE_CLASS_MAPPINGS = {

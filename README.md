@@ -51,6 +51,8 @@ XHCY AI（[ai.xhcyai.org](https://ai.xhcyai.org)）的 ComfyUI 节点。
 
 ## 近期更新
 
+- 1.7.0（2026-12-17）：参数与现网对账修复——2.6 画质 xhigh/max 不再误拦，GPT 家族补齐 background/格式/压缩/审核（2.6 另加 complexity），NB2.1 联网/识图搜索开关，Seedream count 与 flash 图层 auto 档，旧兼容节点补 NB3+8K，magi-2 提示词上限 15000，H3 超 15 秒 2 倍计费提示。含 1.6.1 的 seed randomize。详见 CHANGELOG.md。
+
 - 1.6.1（2026-12-16）：新建节点 seed 默认 randomize（每次 Queue 真跑），切 fixed 防重复扣费。详见 CHANGELOG.md。
 
 - 1.6.0（2026-12-16）：视频并发提交/收集、幂等键防重复扣费、视频 seed。详见 CHANGELOG.md。
