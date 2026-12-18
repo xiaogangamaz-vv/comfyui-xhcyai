@@ -1,0 +1,51 @@
+{
+  "last_node_id": 1,
+  "last_link_id": 0,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "xhcy_happywan",
+      "pos": [
+        0,
+        0
+      ],
+      "size": [
+        420,
+        320
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "xhcy_happywan"
+      },
+      "widgets_values": [
+        "山间云海日出，航拍镜头缓缓上升",
+        "happywan",
+        "",
+        "1080P",
+        5,
+        "adaptive",
+        0,
+        120,
+        5,
+        "https://ai.xhcyai.org",
+        true,
+        false,
+        "",
+        "",
+        true,
+        "auto",
+        "mp4",
+        false
+      ]
+    }
+  ],
+  "links": [],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}

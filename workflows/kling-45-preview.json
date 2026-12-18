@@ -1,0 +1,46 @@
+{
+  "last_node_id": 1,
+  "last_link_id": 0,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "xhcy_kling_45_preview",
+      "pos": [
+        0,
+        0
+      ],
+      "size": [
+        420,
+        320
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "xhcy_kling_45_preview"
+      },
+      "widgets_values": [
+        "雨夜街道，霓虹倒影，人物撑伞走过",
+        "kling-4.5-preview",
+        "",
+        "1080P",
+        5,
+        "16:9",
+        0,
+        120,
+        5,
+        "https://ai.xhcyai.org",
+        "director",
+        "",
+        false
+      ]
+    }
+  ],
+  "links": [],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}
