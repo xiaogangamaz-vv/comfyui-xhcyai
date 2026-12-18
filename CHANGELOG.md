@@ -7,6 +7,33 @@ Comfy Registry 发布工作流（`publish_action.yml`，需要仓库 secret
 `python scripts/run_mock_tests.py`（CI 同款，Linux + Windows 双跑；
 Actions 起不来时以本地绿灯为准并写进提交说明）。
 
+## 1.8.0（2026-12-18）
+
+新增 18 个视频节点（零付费 mock 门禁验证，未做付费真调用验收）：
+
+- PixVerse 11 个模型各一个节点，规格按现网
+  `GET /api/video/models` 的 contract 对齐：pixverse-video
+  （text/img/transition/fusion/extend/expand 六模式、版本
+  v3.5–v6-max/c1、旧版本固定时长档、generate_audio/multi_clip/
+  template_id/platform_seed）、image-avatar、lipsync、
+  motion-control、multi-transition（可填分段时长）、
+  real-estate-agent（pro/fast、房源链接二选一）、sound-effect、
+  subject-swap（keyframe/mask）、vibemv-agent、video-restyle、
+  video-upscale。
+- Kling 3 个（4.5 Preview 含 prompt_mode 与草稿转正片、Video 4.0
+  omni 参考图/视频/元素/音色与 hdr、4.0 Flash）与 HappyWan /
+  HappyWan Prime、Wan 3.0 Video / Prime 4 个节点，规格按后端
+  PR #364 的 contract 施工（该 PR 合并部署前现网规格目录尚无登记）。
+- 素材口径按站点校验：图片接 IMAGE 内嵌；视频/音频素材站点只收
+  公网地址或 source_task_id，节点用文本框填写并在提交前校验，
+  data URI/本地地址直接报错说明，不静默丢弃。非法组合（模式与
+  素材不匹配、版本/时长/比例越界、二选一冲突等）全部提交前报错。
+- 视频基类新增向后兼容钩子（prompt 可选、ratio 可不发送、时长
+  严格校验、payload 调整），老节点行为不变。seed 仍为本地缓存
+  开关，settings 可选输入照旧。
+- 示例工作流新增 pixverse-video / kling-45-preview / happywan，
+  共 19 个。
+
 ## 1.7.0（2026-12-17）
 
 节点参数与现网对账修复批（A+B 两批一次发布，含 1.6.1 的 seed randomize）：
