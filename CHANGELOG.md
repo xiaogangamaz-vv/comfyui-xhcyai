@@ -7,6 +7,14 @@ Comfy Registry 发布工作流（`publish_action.yml`，需要仓库 secret
 `python scripts/run_mock_tests.py`（CI 同款，Linux + Windows 双跑；
 Actions 起不来时以本地绿灯为准并写进提交说明）。
 
+## 1.9.1（2026-12-18）
+
+- 对话节点补 gpt-6.3-astra（站点公开清单新上 chat 模型）：
+  追加下拉末尾不移位旧值，按广场文案视觉能力放行接图
+  （image_url 多模态消息），tooltip 明示多模态按平台文案、
+  未做付费真调用验收。音频/视频输入与推理强度无公开字段
+  契约，未暴露。零付费 mock 门禁验证。
+
 ## 1.9.0（2026-12-18）
 
 C 批参数大件（零付费 mock 门禁验证，未做付费真调用验收）：

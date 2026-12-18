@@ -44,6 +44,7 @@ CHAT_MODELS = [
     "deepseek-v4.1-flash-1017",
     "deepseek-v4-flash",
     "deepseek-v4-pro",
+    "gpt-6.3-astra",
 ]
 DELISTED = [
     "claude-fable-5",
@@ -310,6 +311,26 @@ class ChatBehaviorTests(unittest.TestCase):
         self.assertEqual(pieces[0], {"type": "text", "text": "看这张图"})
         self.assertEqual(pieces[1]["type"], "image_url")
         self.assertTrue(pieces[1]["image_url"]["url"].startswith("data:image/"))
+
+    def test_gpt_6_3_astra_accepts_images_per_plaza_copy(self):
+        # 2026-12-18 用户选 B：按广场文案视觉能力进下拉并放行接图，
+        # 不进 TEXT_ONLY_MODELS；真调用未验，tooltip 已明示。
+        self.assertIn("gpt-6.3-astra", nodes_llm.MODEL_LIST)
+        self.assertEqual(nodes_llm.MODEL_LIST[-1], "gpt-6.3-astra")
+        self.assertNotIn("gpt-6.3-astra", nodes_llm.TEXT_ONLY_MODELS)
+        node = XHCYChat()
+        capture = _Capture("好的").install(nodes_llm)
+        original = nodes_llm.tensor_to_data_uri
+        nodes_llm.tensor_to_data_uri = lambda item: "data:image/png;base64,QQ=="
+        try:
+            text, status = node.chat(
+                "看这张图", "gpt-6.3-astra", "k", "", 0.7, 0, image=_Batch())
+        finally:
+            nodes_llm.tensor_to_data_uri = original
+        self.assertEqual(text, "好的")
+        self.assertEqual(capture.payloads[0]["model"], "gpt-6.3-astra")
+        pieces = capture.payloads[0]["messages"][-1]["content"]
+        self.assertEqual(pieces[1]["type"], "image_url")
 
 
 if __name__ == "__main__":

@@ -6,6 +6,9 @@ GET https://ai.xhcyai.org/api/public-models 同步。
 2026-12-18 核对站点公开能力说明：gemini-4-hydrogen 明示文本/图像/音频/视频输入，
 接图按多模态消息放行；音频/视频输入与推理强度档位没有公开字段契约，节点不暴露。
 gpt-6.2-sol 的看图能力仍没有公开约定，接了图片会在提交前停下，不会改成别的模型。
+2026-12-18 补 gpt-6.3-astra（站点公开清单 chat 模型，广场文案明示图文输入）：
+进对话下拉末尾并放行接图（image_url 多模态消息）；多模态按平台文案，
+未做付费真调用验收，音频/视频输入与推理强度无公开字段契约，节点不暴露。
 已移除不再发布的 claude-fable-5、claude-fable-5-1、claude-opus-5-5，
 并加入 kimi-k3.1-pro。
 
@@ -55,6 +58,7 @@ MODEL_LIST = [
     "deepseek-v4.1-flash-1017",
     "deepseek-v4-flash",
     "deepseek-v4-pro",
+    "gpt-6.3-astra",
 ]
 TEXT_ONLY_MODELS = ("gpt-6.2-sol",)
 
@@ -122,6 +126,8 @@ class XHCYChat:
                             "claude-fable-5、claude-fable-5-1、claude-opus-5-5 "
                             "不在站点当前公开清单中，已按已下线处理：只为旧工作流"
                             "保留原 ID，选中后提交前会停下并要求重选，不会发出请求。"
+                            "gpt-6.3-astra 多模态按平台广场文案放行接图，"
+                            "未做付费真调用验收，以实际返回为准。"
                         ),
                     },
                 ),

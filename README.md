@@ -53,6 +53,8 @@ XHCY AI（[ai.xhcyai.org](https://ai.xhcyai.org)）的 ComfyUI 节点。
 
 ## 近期更新
 
+- 1.9.1（2026-12-18）：对话节点补 gpt-6.3-astra，按广场文案放行接图（多模态未真调用验收，tooltip 明示）。详见 CHANGELOG.md。
+
 - 1.9.0（2026-12-18）：C 批参数大件——NB3 自定义像素尺寸与 svg_layering 图层分解（新增 svg_text 输出），Seedream 大像素框（pro ≤4096、flash ≤2048、5.5 像素/比例区间校验），TTS 异步长文本模式（≤50000 字符），gemini-4-hydrogen 对话/智能分析接图。非法组合提交前报错，默认值保持旧行为。详见 CHANGELOG.md。
 
 - 1.8.0（2026-12-18）：新增 PixVerse 11 个模型节点与 Kling 3 个、HappyWan/Wan 3.0 4 个模型节点（共 18 个），参数按站点 contract 对齐，非法组合提交前报错不静默丢弃；示例工作流补 PixVerse/Kling/HappyWan。详见 CHANGELOG.md。
