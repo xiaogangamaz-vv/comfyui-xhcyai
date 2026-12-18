@@ -18,7 +18,7 @@ import threading
 import time
 import uuid
 from typing import Any
-from urllib.parse import urljoin
+from urllib.parse import quote, urljoin
 
 import requests
 from requests.adapters import HTTPAdapter
@@ -51,6 +51,9 @@ VIDEO_ENHANCE_TASK_PATH = "/v1/video/enhance/{task_id}"
 # 文本/对话模型（OpenAI 兼容）
 CHAT_COMPLETIONS_PATH = "/v1/chat/completions"
 TTS_PATH = "/v1/t2a_v2"
+TTS_ASYNC_PATH = "/v1/t2a_async_v2"
+TTS_ASYNC_QUERY_PATH = "/v1/query/t2a_async_query_v2?task_id={task_id}"
+FILES_CONTENT_PATH = "/v1/files/content?file_id={file_id}"
 ASR_PATH = "/v1/speech_to_text"
 VOICE_DESIGN_PATH = "/v1/voice_design"
 VOICE_CLONE_PATH = "/v1/voice_clone"
@@ -1084,6 +1087,22 @@ class XHCYClient:
     def tts(self, payload: dict[str, Any]) -> dict[str, Any]:
         return self.post_json(TTS_PATH, payload, "语音合成请求")
 
+    def tts_async_create(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """异步长文本合成创建（≤50000 字符，创建时计费，查询/下载不再收费）。"""
+        return self.post_json(TTS_ASYNC_PATH, payload, "异步语音合成创建")
+
+    def tts_async_query(self, task_id: str) -> dict[str, Any]:
+        return self.get_json(
+            TTS_ASYNC_QUERY_PATH.format(task_id=quote(str(task_id), safe="")),
+            "异步语音合成查询",
+        )
+
+    def download_file_content(self, file_id: str) -> bytes:
+        """GET /v1/files/content?file_id= —— 本站代拉，带本站鉴权。"""
+        url = self.base_url.rstrip("/") + FILES_CONTENT_PATH.format(
+            file_id=quote(str(file_id), safe=""))
+        return self.download(url)
+
     def asr(self, filename: str, raw: bytes, response_format: str = "json") -> dict[str, Any]:
         return self.post_multipart(
             ASR_PATH,
@@ -1188,8 +1207,11 @@ def _decode_b64_image(value: str) -> bytes | None:
         return None
     # Short non-images (task ids, model names) are valid base64 too. Keep a
     # decoded blob when it is an actual image, or when it is long enough that
-    # it cannot be one of those tokens.
-    if _looks_like_image(raw) or len(raw) > 512:
+    # it cannot be one of those tokens. SVG layering output is text, not a
+    # raster image, and a small layered SVG can be under the length floor.
+    head = raw[:1024].lstrip().lower()
+    if _looks_like_image(raw) or len(raw) > 512 or head.startswith(b"<svg") \
+            or (head.startswith(b"<?xml") and b"<svg" in head):
         return raw
     return None
 
