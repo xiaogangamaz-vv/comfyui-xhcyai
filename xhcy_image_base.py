@@ -113,6 +113,11 @@ def _output_dir() -> str:
     return os.getcwd()
 
 
+def _looks_like_svg(raw: bytes) -> bool:
+    head = raw[:1024].lstrip().lower()
+    return head.startswith(b"<svg") or (head.startswith(b"<?xml") and b"<svg" in head)
+
+
 def _int_param(value, name: str, low: int, high: int) -> int:
     if isinstance(value, bool):
         raise XHCYError(f"{name} 必须是整数")
@@ -313,6 +318,9 @@ class XHCYImageBase:
     # 额外整数参数：{字段名: (最小值, 最大值, tooltip)}。默认 -1 表示不传
     # （output_compression 这类 0 也是合法值的字段，没法用 0 表示「不指定」）。
     EXTRA_INT_INPUTS: dict = {}
+    # 额外文本参数：{字段名: tooltip}。默认空串表示不传；
+    # 子类在 extra_payload() / custom_size_payload() 里校验并决定进不进请求体。
+    EXTRA_STRING_INPUTS: dict = {}
     # 一次生成张数上限；>1 时节点多一个 count 输入。
     COUNT_MAX = 1
     NODE_ID = "xhcy_image_base"
@@ -454,6 +462,11 @@ class XHCYImageBase:
                 "INT",
                 {"default": -1, "min": -1, "max": high, "tooltip": tooltip},
             )
+        for name, tooltip in cls.EXTRA_STRING_INPUTS.items():
+            inputs[name] = (
+                "STRING",
+                {"default": "", "multiline": False, "tooltip": tooltip},
+            )
         if cls.COUNT_MAX > 1:
             inputs["count"] = (
                 "INT",
@@ -481,6 +494,35 @@ class XHCYImageBase:
                 raise XHCYError(f"{name} 必须在 {low} 到 {high} 之间，或填 -1 表示不指定")
             payload[name] = number
         return payload
+
+    def custom_size_payload(self, model: str, kwargs: dict) -> str | None:
+        """自定义像素框（size="宽x高"）。子类声明了 custom_size 输入才覆盖。
+
+        返回 None 表示没填、走比例+档位；返回 "宽x高" 表示本次只发 size，
+        不发 aspect_ratio / image_size（站点对自定义像素的契约形态）。
+        填了但当前变体不支持、或格式/范围不对，必须在这里抛 XHCYError
+        在提交前停下，不能静默忽略后按比例出图。
+        """
+        return None
+
+    @staticmethod
+    def parse_custom_size(value) -> tuple[int, int] | None:
+        """'宽x高' -> (宽, 高)；空串返回 None，格式不对抛错。"""
+        text = str(value or "").strip().lower().replace("×", "x").replace(" ", "")
+        if not text:
+            return None
+        parts = text.split("x")
+        if len(parts) != 2 or not all(part.isdigit() for part in parts):
+            raise XHCYError(
+                f"custom_size 格式不对：{value!r}。请填「宽x高」，例如 1600x1200，"
+                "或留空走比例+档位。本次不会提交。"
+            )
+        width, height = int(parts[0]), int(parts[1])
+        if width <= 0 or height <= 0:
+            raise XHCYError(
+                f"custom_size 的宽高必须为正整数，当前 {width}x{height}。本次不会提交。"
+            )
+        return width, height
 
     @classmethod
     def resolve_size(cls, aspect_ratio: str, resolution: str, model: str | None = None) -> str:
@@ -673,7 +715,12 @@ class XHCYImageBase:
         # 的报错盖住真正原因，更不能靠自动回退把请求换成别的模型发出去。
         self.guard_request(model, aspect_ratio, resolution, quality)
 
-        if self.FIXED_SIZE:
+        # 自定义像素框优先：填了就只发 size="宽x高"，比例/档位控件忽略，
+        # 也不做变体回退（换模会把自定义尺寸发给不支持它的变体）。
+        custom_size = self.custom_size_payload(model, kwargs)
+        if custom_size:
+            size = custom_size
+        elif self.FIXED_SIZE:
             # 该模型只有一个固定尺寸（例如 nano-banana 只吃 1024x1024）
             size = self.FIXED_SIZE
         else:
@@ -737,7 +784,9 @@ class XHCYImageBase:
         # 直接发 aspect_ratio + image_size，站点会把它们写进上游的 imageConfig。
         # 站点只接受公开集合里的值（1:1 3:2 2:3 3:4 4:3 4:5 5:4 9:16 16:9 21:9
         # 与 1K / 2K / 4K），所以 auto 必须不传，否则会被 aspect_ratio_not_supported 拒。
-        if model in self.ASPECT_PARAM_MODELS:
+        if custom_size:
+            payload["size"] = custom_size
+        elif model in self.ASPECT_PARAM_MODELS:
             if aspect_ratio and aspect_ratio != "auto":
                 payload["aspect_ratio"] = aspect_ratio
             if resolution:
@@ -788,21 +837,37 @@ class XHCYImageBase:
                 "（没有 content.url，也没有 data[].url / b64_json）"
             )
 
-        tensors, paths = [], []
+        tensors, paths, svg_texts = [], [], []
         task_id = extract_task_id(result) or extract_task_id(first) or ""
         for index, slot in enumerate(slots, start=1):
             check_interrupt()
             raw = self._bytes_for_slot(client, slot, task_id)
+            # 图层分解（task=svg_layering）返回 SVG + PNG 预览两项：
+            # SVG 不是位图，进不了 IMAGE 张量，单独落盘 .svg 并留原文，
+            # 预览图照常进张量。不能让 PIL 解码失败把已成功的请求报成失败。
+            if _looks_like_svg(raw):
+                path = self._save_svg(raw, index)
+                paths.append(path)
+                svg_texts.append(raw.decode("utf-8", errors="replace"))
+                continue
             tensor, path = self._save_image(raw, index)
             tensors.append(tensor)
             paths.append(path)
+        self._last_svg_text = "\n".join(svg_texts)
 
+        if not tensors:
+            raise XHCYError(
+                "服务端只返回了 SVG、没有位图预览，无法输出 IMAGE。"
+                f"SVG 已保存到：{'、'.join(paths)}"
+            )
         if len({tuple(t.shape) for t in tensors}) > 1:
             raise XHCYError("服务端返回了尺寸不一致的多张图片，无法合并成一批")
 
         mode_text = f"多图参考（{len(references)} 张）" if references else "文生图"
         size_text = (
-            f"尺寸：{size}"
+            f"尺寸：{size}（自定义像素）"
+            if custom_size
+            else f"尺寸：{size}"
             if self.FIXED_SIZE
             else f"画幅：{aspect_ratio} @ {resolution}（{size}）"
         )
@@ -816,6 +881,7 @@ class XHCYImageBase:
             f"任务：{task_id}\n"
             f"张数：{len(paths)}\n"
             + (f"提示：{note}\n" if note else "")
+            + (f"SVG 图层文件：{len(svg_texts)} 个（原文见 svg_text 输出）\n" if svg_texts else "")
             + f"文件：\n" + "\n".join(paths)
         )
         if note:
@@ -887,6 +953,16 @@ class XHCYImageBase:
             f"图像生成失败：等待超时，已查询 {attempts} 次，最后状态：{last_status}。"
             "没有拿到图片，本次不会当作成功。"
         )
+
+    def _save_svg(self, raw: bytes, index: int) -> str:
+        directory = _output_dir()
+        os.makedirs(directory, exist_ok=True)
+        path = os.path.join(
+            directory, f"{self.OUTPUT_PREFIX}_{index}_{uuid.uuid4().hex[:8]}.svg"
+        )
+        with open(path, "wb") as handle:
+            handle.write(raw)
+        return path
 
     def _save_image(self, raw: bytes, index: int) -> tuple[torch.Tensor, str]:
         try:
