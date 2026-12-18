@@ -53,6 +53,8 @@ XHCY AI（[ai.xhcyai.org](https://ai.xhcyai.org)）的 ComfyUI 节点。
 
 ## 近期更新
 
+- 1.9.0（2026-12-18）：C 批参数大件——NB3 自定义像素尺寸与 svg_layering 图层分解（新增 svg_text 输出），Seedream 大像素框（pro ≤4096、flash ≤2048、5.5 像素/比例区间校验），TTS 异步长文本模式（≤50000 字符），gemini-4-hydrogen 对话/智能分析接图。非法组合提交前报错，默认值保持旧行为。详见 CHANGELOG.md。
+
 - 1.8.0（2026-12-18）：新增 PixVerse 11 个模型节点与 Kling 3 个、HappyWan/Wan 3.0 4 个模型节点（共 18 个），参数按站点 contract 对齐，非法组合提交前报错不静默丢弃；示例工作流补 PixVerse/Kling/HappyWan。详见 CHANGELOG.md。
 
 - 1.7.0（2026-12-17）：参数与现网对账修复——2.6 画质 xhigh/max 不再误拦，GPT 家族补齐 background/格式/压缩/审核（2.6 另加 complexity），NB2.1 联网/识图搜索开关，Seedream count 与 flash 图层 auto 档，旧兼容节点补 NB3+8K，magi-2 提示词上限 15000，H3 超 15 秒 2 倍计费提示。含 1.6.1 的 seed randomize。详见 CHANGELOG.md。
