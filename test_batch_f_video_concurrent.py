@@ -226,7 +226,7 @@ class RecoveryAntiCrossingTests(unittest.TestCase):
 
 
 class WorkflowTests(unittest.TestCase):
-    def test_sixteen_workflows_reference_real_nodes(self):
+    def test_workflows_reference_real_nodes(self):
         root = pathlib.Path(vc.__file__).resolve().parent
         known = set(VCONC) | {
             "xhcy_api_settings", "xhcy_nano_banana", "xhcy_tts", "xhcy_voice_list",
@@ -234,10 +234,11 @@ class WorkflowTests(unittest.TestCase):
             "xhcy_grok_image", "xhcy_chat", "xhcy_minimax_h3",
             "xhcy_magi2_frames", "xhcy_voice_design", "xhcy_asr",
             "xhcy_grok_image_submit", "xhcy_image_collect",
+            "xhcy_pixverse_video", "xhcy_kling_45_preview", "xhcy_happywan",
             "LoadImage", "PreviewImage", "PreviewAudio",
         }
         files = sorted((root / "workflows").glob("*.json"))
-        self.assertEqual(len(files), 16)
+        self.assertEqual(len(files), 19)
         for path in files:
             data = json.loads(path.read_text())
             for node in data["nodes"]:

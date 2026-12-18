@@ -35,10 +35,12 @@ XHCY AI（[ai.xhcyai.org](https://ai.xhcyai.org)）的 ComfyUI 节点。
 
 - MiniMax H3：文生视频、首尾帧、多模态参考、768P→2K 再生成、提示词增强；含 H3-Lite 与 H3-Manju（漫剧参考）
 - magi-2：文生视频、首尾帧、多模态参考
+- PixVerse 11 个模型各一个节点：Video（文生/图生/首尾帧/融合/延长/扩图）、肖像动画、对口型、运动控制、多关键帧转场、物业营销、视频音效、主体替换、VibeMV 音乐视频、风格重绘、超分 4K。视频/音频素材填平台任务号或公网地址（站点不接受 data URI），图片可直接接 IMAGE
+- Kling 4.5 Preview / Video 4.0 / 4.0 Flash、HappyWan / HappyWan Prime、Wan 3.0 Video / Prime：文生、首尾帧、omni/多模态参考。参考视频填公网地址，图片可直接接 IMAGE
 - 音频：语音合成（speech-2.8）、音色设计/复刻、语音识别、音色列表
 - 并发提交/收集（图像、视频并行批量；视频默认 4 路）、API Settings 全局设置
 
-示例工作流在 `workflows/` 目录（16 个：文生图、多参考、mask、图像/视频并发批量、视频、TTS/ASR 等），拖进 ComfyUI 即可。图像/视频节点带 seed 重抽控制：新建节点默认 randomize，每次 Queue 真跑扣费；切回 fixed 且参数不变时走缓存不扣费。提交带幂等键，网络重试不会重复扣费。
+示例工作流在 `workflows/` 目录（19 个：文生图、多参考、mask、图像/视频并发批量、视频、TTS/ASR 等），拖进 ComfyUI 即可。图像/视频节点带 seed 重抽控制：新建节点默认 randomize，每次 Queue 真跑扣费；切回 fixed 且参数不变时走缓存不扣费。提交带幂等键，网络重试不会重复扣费。
 - Seedance 2.0：已下线，节点保留只为旧工作流能打开，运行会在提交前说明
 - 视频超分：按任务号或公网视频地址提升分辨率
 
@@ -50,6 +52,8 @@ XHCY AI（[ai.xhcyai.org](https://ai.xhcyai.org)）的 ComfyUI 节点。
 各变体支持的分辨率、时长和比例不同。选到当前变体不支持的组合时，节点会在提交前说明。
 
 ## 近期更新
+
+- 1.8.0（2026-12-18）：新增 PixVerse 11 个模型节点与 Kling 3 个、HappyWan/Wan 3.0 4 个模型节点（共 18 个），参数按站点 contract 对齐，非法组合提交前报错不静默丢弃；示例工作流补 PixVerse/Kling/HappyWan。详见 CHANGELOG.md。
 
 - 1.7.0（2026-12-17）：参数与现网对账修复——2.6 画质 xhigh/max 不再误拦，GPT 家族补齐 background/格式/压缩/审核（2.6 另加 complexity），NB2.1 联网/识图搜索开关，Seedream count 与 flash 图层 auto 档，旧兼容节点补 NB3+8K，magi-2 提示词上限 15000，H3 超 15 秒 2 倍计费提示。含 1.6.1 的 seed randomize。详见 CHANGELOG.md。
 

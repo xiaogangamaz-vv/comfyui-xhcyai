@@ -1,0 +1,53 @@
+{
+  "last_node_id": 1,
+  "last_link_id": 0,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "xhcy_pixverse_video",
+      "pos": [
+        0,
+        0
+      ],
+      "size": [
+        420,
+        320
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "xhcy_pixverse_video"
+      },
+      "widgets_values": [
+        "海边日落，镜头缓缓推进，海浪拍打礁石",
+        "pixverse-video",
+        "",
+        "720P",
+        5,
+        "16:9",
+        0,
+        120,
+        5,
+        "https://ai.xhcyai.org",
+        "text",
+        "v6",
+        false,
+        false,
+        0,
+        -1,
+        "",
+        "",
+        "",
+        ""
+      ]
+    }
+  ],
+  "links": [],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}
