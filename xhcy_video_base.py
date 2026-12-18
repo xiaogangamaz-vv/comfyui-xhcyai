@@ -434,6 +434,48 @@ def audio_input_to_uri(audio) -> str:
     return "data:audio/wav;base64," + base64.b64encode(raw).decode("ascii")
 
 
+def check_public_media_url(url: str, label: str) -> str:
+    """站点对视频/音频素材只接受公网 http(s) 地址（data URI 会被拒）。
+
+    提交前先在本机拦下明显不合格的地址，报错带原文，不静默丢弃。
+    """
+    from urllib.parse import urlparse
+
+    value = (url or "").strip()
+    if value.startswith("data:"):
+        raise XHCYError(
+            f"{label} 不能填 data URI：站点只接受公网 http/https 地址"
+            "（或改填 source_task_id 用平台已有任务）。本次不会提交。"
+        )
+    parsed = urlparse(value)
+    host = (parsed.hostname or "").lower()
+    if parsed.scheme not in ("http", "https") or not host:
+        raise XHCYError(f"{label} 必须是公网 http/https 地址，你填的是：{value or '（空）'}")
+    if parsed.username or parsed.password:
+        raise XHCYError(f"{label} 不能带账号密码，请填可匿名访问的公网地址。")
+    if host == "localhost" or host.endswith((".localhost", ".local", ".internal")):
+        raise XHCYError(f"{label} 的主机 {host} 不是公网地址，站点拉不到。本次不会提交。")
+    return value
+
+
+def image_batch_uris(batch, label: str) -> list[str]:
+    """ComfyUI IMAGE（可为 batch）-> data URI 列表，逐张保留不丢弃。"""
+    if batch is None:
+        return []
+    if not hasattr(batch, "ndim"):
+        raise XHCYError(f"{label} 必须是 ComfyUI 的 IMAGE 输入")
+    items = batch if batch.ndim == 4 else batch.unsqueeze(0)
+    return [image_tensor_to_uri(item) for item in items]
+
+
+def first_image_uri(batch, label: str) -> str:
+    """单图输入：batch 多于 1 张时报错，不静默只取第一张。"""
+    uris = image_batch_uris(batch, label)
+    if len(uris) != 1:
+        raise XHCYError(f"{label} 需要恰好 1 张图，你接了 {len(uris)} 张。本次不会提交。")
+    return uris[0]
+
+
 # ---------------------------------------------------------------------- #
 # Base node
 # ---------------------------------------------------------------------- #
@@ -461,6 +503,12 @@ class XHCYVideoBase:
     RATIOS: list[str] = ["adaptive", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"]
     PROMPT_TOOLTIP = "视频描述（提示词）。留空会直接报错，不会发出请求。"
     DURATION_TOOLTIP = "时长（秒）。超出所选模型范围时会自动收进合法区间并提示。"
+    # 以下开关默认保持老节点行为；新模型按站点 contract 逐项声明：
+    # prompt 可选/拒收、ratio 不发送、时长越界直接报错（不静默收进区间）。
+    PROMPT_REQUIRED = True
+    SEND_RATIO = True
+    STRICT_DURATION = False
+    DURATION_WIDGET_MAX = 60
     NODE_ID = "xhcy_video_base"
     OUTPUT_PREFIX = "xhcy_video"
     CATEGORY = "XHCY/Video"
@@ -533,7 +581,7 @@ class XHCYVideoBase:
                     {
                         "default": cls.DEFAULT_DURATION,
                         "min": 1,
-                        "max": 60,
+                        "max": cls.DURATION_WIDGET_MAX,
                         "tooltip": cls.DURATION_TOOLTIP,
                     },
                 ),
@@ -645,6 +693,15 @@ class XHCYVideoBase:
                 f" = {total}）。请减少一些再提交。"
             )
 
+    def validate_request(self, prompt, model, resolution, seconds, ratio, kwargs) -> None:
+        """子类可覆盖：提交前按 contract 校验组合，非法直接报错、不静默丢弃。"""
+        return None
+
+    @classmethod
+    def adjust_payload(cls, payload: dict, kwargs: dict) -> dict:
+        """子类可覆盖：删改提交体字段（如某模式拒收 ratio 时移除）。"""
+        return payload
+
     def guard_request(self, model) -> None:
         """提交前的最后一道检查。子类在这里拦住已下线等不该发出的请求。"""
         return None
@@ -652,7 +709,7 @@ class XHCYVideoBase:
     def generate(self, prompt, model, api_key, resolution, duration, ratio,
                  max_poll_attempts, poll_interval, base_url=DEFAULT_BASE_URL, **kwargs):
         prompt = (prompt or "").strip()
-        if not prompt:
+        if not prompt and self.PROMPT_REQUIRED:
             raise XHCYError("提示词（prompt）不能为空")
         try:
             from .nodes_settings import settings_credentials as _settings_credentials
@@ -677,14 +734,18 @@ class XHCYVideoBase:
         if resolution not in allowed_res:
             raise XHCYError(f"{model} 不支持 {resolution}；可选：{'、'.join(allowed_res)}")
         allowed_ratio = self.RATIO_LIMITS.get(model, self.RATIOS)
-        if ratio not in allowed_ratio:
+        if self.SEND_RATIO and ratio not in allowed_ratio:
             raise XHCYError(f"{model} 不支持 {ratio} 比例；可选：{'、'.join(allowed_ratio)}")
 
         low, high = self.DURATION_LIMITS.get(model, (1, 15))
         # 控件允许填 1~15 秒，但各模型下限不同（H3 最少 4 秒、Max 最少 5 秒、
         # Lite 最少 1 秒）。填到范围外时自动收进合法区间并提示，而不是直接报错，
         # 省掉用户一次白跑。
-        requested = _int_param(duration, "时长（秒）", 1, 60)
+        requested = _int_param(duration, "时长（秒）", 1, max(60, high, self.DURATION_WIDGET_MAX))
+        if self.STRICT_DURATION and not low <= requested <= high:
+            raise XHCYError(
+                f"{model} 时长必须在 {low}～{high} 秒之间，你填了 {requested} 秒。本次不会提交。"
+            )
         seconds = min(max(requested, low), high)
         duration_note = ""
         if seconds != requested:
@@ -694,6 +755,7 @@ class XHCYVideoBase:
         attempts = _int_param(max_poll_attempts, "最大查询次数", 1, 600)
         interval = _int_param(poll_interval, "查询间隔", 1, 60)
 
+        self.validate_request(prompt, model, resolution, seconds, ratio, kwargs)
         check_interrupt()
         reset_material_budget()
         content = self.build_content(prompt, kwargs)
@@ -704,7 +766,6 @@ class XHCYVideoBase:
             "model": model,
             "resolution": resolution,
             "duration": seconds,
-            "ratio": ratio,
             "content": content,
             **self.build_payload_extra(kwargs),
             # 让站点把「提交上游」放到后台，请求立刻返回任务号。
@@ -713,6 +774,10 @@ class XHCYVideoBase:
             # 站点没有这个字段的旧版本会忽略它，行为不变。
             "async": True,
         }
+        if self.SEND_RATIO:
+            payload["ratio"] = ratio
+        payload = self.adjust_payload(payload, kwargs)
+        payload["async"] = True
 
         check_interrupt()
         started_at = time.time()
@@ -740,7 +805,7 @@ class XHCYVideoBase:
             f"XHCY 视频生成成功\n"
             f"节点：{self.NODE_ID}\n"
             f"模型：{model}\n"
-            f"规格：{resolution} · {seconds} 秒 · {ratio}{duration_note}\n"
+            f"规格：{resolution} · {payload.get('duration', seconds)} 秒 · {payload.get('ratio', '—')}{duration_note}\n"
             f"任务：{task_id}\n"
             f"文件：{path}"
         )
