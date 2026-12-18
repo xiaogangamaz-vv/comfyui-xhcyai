@@ -103,7 +103,7 @@ class XHCYNanoBanana(XHCYImageBase):
         "· nano-banana-pro —— 同样 10 种比例 × 1K / 2K / 4K。"
         "非 auto 提交 aspect_ratio + image_size；auto 只传 image_size。"
         "选 2K/4K 仍提交 nano-banana-pro，不会自动换成 nano-banana-2\n"
-        "· gemini-nano-banana-3 —— 10 种比例 × 1K / 2K / 4K / 8K，支持 mask 局部重绘（接 mask + 1 张参考图）\n"
+        "· gemini-nano-banana-3 —— 10 种比例 × 1K / 2K / 4K / 8K，支持 mask 局部重绘（接 mask + 1 张参考图）、custom_size 自定义像素、task=svg_layering 图层分解\n"
         "· gemini-2.5-flash-image —— 已下线（2026-12-15 核对），选中后不会提交，请重选其它变体"
     )
 
@@ -151,6 +151,19 @@ class XHCYNanoBanana(XHCYImageBase):
             "Google 识图搜索。仅 gemini-nano-banana-2.1 支持，开启不另收费；"
             "auto 不传，true 开启，false 明确关闭。",
         ),
+        "task": (
+            ["auto", "svg_layering"], "auto",
+            "任务模式。仅 gemini-nano-banana-3 支持：svg_layering = 同步多图层分解，"
+            "返回分层 SVG（svg_text 输出 + 落盘 .svg）加一张 PNG 预览（image 输出）；"
+            "auto 不传，普通生图。",
+        ),
+    }
+    EXTRA_STRING_INPUTS = {
+        "custom_size": (
+            "自定义像素尺寸「宽x高」，例如 1600x1200。仅 gemini-nano-banana-3 支持；"
+            "填了就只按这个像素框出图，比例/档位控件忽略。留空走比例+档位。"
+            "像素面积决定计费档位，大框按大档计。"
+        ),
     }
     MODEL_SIZES = _MODEL_SIZES
 
@@ -181,7 +194,8 @@ class XHCYNanoBanana(XHCYImageBase):
 
     QUALITIES = []          # 本家族传 quality 会 HTTP 400 param_not_supported
 
-    RETURN_NAMES = ("image", "response_text", "local_image_paths")
+    RETURN_TYPES = ("IMAGE", "STRING", "STRING", "STRING")
+    RETURN_NAMES = ("image", "response_text", "local_image_paths", "svg_text")
 
     # 默认用能力最全的变体：10 种比例 × 1K / 2K / 4K
     DEFAULT_MODEL = "nano-banana-2"
@@ -261,7 +275,29 @@ class XHCYNanoBanana(XHCYImageBase):
                 payload[name] = payload[name] == "true"
         if payload.get("background") == "transparent" and payload.get("output_format") == "jpeg":
             raise XHCYError("transparent 背景不能配 jpeg 输出，本次不会提交。请改 png 或 auto。")
+        if "task" in payload and model != "gemini-nano-banana-3":
+            raise XHCYError(
+                f"模型「{model}」不支持 task={payload['task']}（图层分解），本次不会提交。"
+                "请改回 auto，或换 gemini-nano-banana-3。"
+            )
         return payload
+
+    def custom_size_payload(self, model: str, kwargs: dict) -> str | None:
+        parsed = self.parse_custom_size(kwargs.get("custom_size"))
+        if parsed is None:
+            return None
+        if model != "gemini-nano-banana-3":
+            raise XHCYError(
+                f"模型「{model}」不支持自定义像素尺寸，本次不会提交。"
+                "请清空 custom_size，或换 gemini-nano-banana-3。"
+            )
+        # 站点契约：任意正像素框原样转发，无本地边长/像素上限；
+        # 计费按像素面积分档，节点不在这里自设上限拦人。
+        return f"{parsed[0]}x{parsed[1]}"
+
+    def generate(self, *args, **kwargs):
+        result = super().generate(*args, **kwargs)
+        return (*result, getattr(self, "_last_svg_text", ""))
 
     def guard_request(self, model, aspect_ratio, resolution, quality) -> None:
         if model in self.DELISTED_MODELS:

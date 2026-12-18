@@ -119,6 +119,17 @@ class XHCYSeedreamV5(XHCYImageBase):
             "水印开关。仅 seedream-v5.5 支持；auto 沿用站点默认。",
         ),
     }
+    # 自定义大像素框（站点像素契约，2026-12-18 核对）：
+    #   pro / pro 图层拆分：边长 ≤4096、像素 ≤4096x4096
+    #   flash / flash 图层拆分：边长 ≤2048、像素 ≤2048x2048
+    #   5.5：像素 921600–8294400、比例 1:16–16:1，无单独边长上限
+    EXTRA_STRING_INPUTS = {
+        "custom_size": (
+            "自定义像素尺寸「宽x高」，例如 4096x4096（pro）或 3840x2160（5.5）。"
+            "填了就只按这个像素框出图，比例/档位控件忽略；留空走比例+档位。"
+            "上限：pro 边长≤4096，flash 边长≤2048，5.5 像素 921600–8294400 且比例≤16:1。"
+        ),
+    }
 
     RESOLUTION_TOOLTIP = (
         "分辨率档位，节点会换算成接口要求的像素尺寸。"
@@ -176,6 +187,33 @@ class XHCYSeedreamV5(XHCYImageBase):
         if "watermark" in payload:
             payload["watermark"] = payload["watermark"] == "true"
         return payload
+
+    def custom_size_payload(self, model: str, kwargs: dict) -> str | None:
+        parsed = self.parse_custom_size(kwargs.get("custom_size"))
+        if parsed is None:
+            return None
+        width, height = parsed
+        pixels = width * height
+        if model == "seedream-v5.5":
+            if not 921600 <= pixels <= 8294400:
+                raise XHCYError(
+                    f"seedream-v5.5 自定义像素须在 921600–8294400 之间，"
+                    f"当前 {width}x{height} = {pixels}。本次不会提交。"
+                )
+            if max(width, height) > 16 * min(width, height):
+                raise XHCYError(
+                    f"seedream-v5.5 自定义像素比例须在 1:16–16:1 之间，"
+                    f"当前 {width}x{height}。本次不会提交。"
+                )
+        else:
+            cap = 4096 if model.startswith("seedream-v5-pro") else 2048
+            if width > cap or height > cap or pixels > cap * cap:
+                raise XHCYError(
+                    f"模型「{model}」自定义像素边长上限 {cap}、像素上限 {cap}x{cap}，"
+                    f"当前 {width}x{height}。本次不会提交。"
+                    + ("要更大框请换 seedream-v5-pro。" if cap == 2048 else "")
+                )
+        return f"{width}x{height}"
 
     @classmethod
     def check_references(cls, model: str, references: list) -> None:

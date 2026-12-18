@@ -8,7 +8,7 @@ const TARGET_NODES = new Set([ANALYZE_NODE, CHAT_NODE]);
 const UNAVAILABLE_SUFFIX = "（不可用，请重选）";
 
 const CURRENT_MODELS = {
-    [ANALYZE_NODE]: ["gemini-3.8-flash", "gpt-6.1-sol", "kimi-k3.1-pro"],
+    [ANALYZE_NODE]: ["gemini-3.8-flash", "gpt-6.1-sol", "kimi-k3.1-pro", "gemini-4-hydrogen"],
     [CHAT_NODE]: [
         "gemini-3.8-flash",
         "gpt-6.1-sol",

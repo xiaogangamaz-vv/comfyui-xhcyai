@@ -61,10 +61,11 @@ except ImportError:  # allow running this file standalone for debugging
 
 # 语言模型下拉已于 2026-11-16 按
 # GET https://ai.xhcyai.org/api/public-models 同步。
-# 智能分析只保留公开清单里确认能看图的三个模型，并标为 vision。
+# 智能分析只保留公开清单里确认能看图的模型，并标为 vision。
 # 标注依据模型的公开输入能力，站点清单是最终依据。
 # deepseek 四个对话模型的看图能力尚未确认，不放进这个节点。
-# gpt-6.2-sol 已在公开清单里，但看图能力同样未确认，只留在对话节点。
+# gpt-6.2-sol 已在公开清单里，但看图能力未确认，只留在对话节点。
+# gemini-4-hydrogen 公开说明明示图像输入（2026-12-18 核对），按 vision 进本节点。
 #
 # 已不再发布的模型仍以原始 ID 留在下拉值里，避免旧工作流被改成别的模型。
 # 界面把它们标成「不可用，请重选」；运行时要求重新选择当前模型。
@@ -72,6 +73,7 @@ MODEL_CAPABILITY = {
     "gemini-3.8-flash": "vision",
     "gpt-6.1-sol": "vision",
     "kimi-k3.1-pro": "vision",
+    "gemini-4-hydrogen": "vision",
 }
 
 MODEL_LIST = list(MODEL_CAPABILITY.keys())

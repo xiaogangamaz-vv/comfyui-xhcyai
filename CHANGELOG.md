@@ -7,6 +7,30 @@ Comfy Registry 发布工作流（`publish_action.yml`，需要仓库 secret
 `python scripts/run_mock_tests.py`（CI 同款，Linux + Windows 双跑；
 Actions 起不来时以本地绿灯为准并写进提交说明）。
 
+## 1.9.0（2026-12-18）
+
+C 批参数大件（零付费 mock 门禁验证，未做付费真调用验收）：
+
+- Nano Banana 3：新增 custom_size 自定义像素尺寸（填了只发
+  size，不发比例/档位；非 NB3 填了提交前报错）与 task 下拉
+  （auto / svg_layering 图层分解）。svg_layering 响应分流：
+  SVG 落盘并新增第四输出 svg_text，PNG 预览进 image，旧三
+  输出顺序不变。小体积 SVG 不再被结果过滤丢弃。
+- Seedream：新增 custom_size 大像素框，逐变体校验上限
+  （pro 边长/像素 ≤4096、flash ≤2048、5.5 像素
+  921600–8294400 且比例 1:16–16:1），超限提交前报错并指路；
+  填了只发 size，比例/档位忽略。
+- TTS：新增 mode（sync 默认 / async）、max_poll_attempts、
+  poll_interval。async 走异步长文本（≤50000 字符，创建时
+  计费，查询/下载不再收费；创建后失败不自动退字符费，
+  tooltip 已明示），轮询到结果下载转 AUDIO，超时报错带
+  task_id 并提示勿重复提交。同步超限报错指路 async。
+- gemini-4-hydrogen：对话节点放行接图（image_url 多模态
+  消息），智能分析节点按 vision 加入。推理强度与音频/视频
+  输入无公开字段契约，未暴露，不猜。
+- 新增输入与第四输出均为追加，默认值保持旧行为，旧工作流
+  不受影响。
+
 ## 1.8.0（2026-12-18）
 
 新增 18 个视频节点（零付费 mock 门禁验证，未做付费真调用验收）：

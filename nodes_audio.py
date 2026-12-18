@@ -1,7 +1,10 @@
 """XHCY AI audio nodes — TTS / voice design / voice clone / ASR / voice list.
 
-接口（站点 /v1 下，2026-12-15 按平台音频文档核对）：
+接口（站点 /v1 下，2026-12-15 按平台音频文档核对，异步 2026-12-18 补）：
     POST /v1/t2a_v2          speech-2.8-hd / speech-2.8-turbo，同步 <10000 字符
+    POST /v1/t2a_async_v2    同上，异步 ≤50000 字符，创建时计费
+    GET  /v1/query/t2a_async_query_v2?task_id=   查询，拿到 file_id 后
+    GET  /v1/files/content?file_id=              下载结果（查询/下载不再收费）
     POST /v1/voice_design    prompt + preview_text -> voice_id + trial_audio
     POST /v1/files/upload    purpose=voice_clone -> file_id
     POST /v1/voice_clone     file_id + voice_id（+试听 text/model）
@@ -16,8 +19,11 @@ import base64
 import io
 import os
 import subprocess
+import tarfile
+import time
 import uuid
 import wave
+import zipfile
 
 import numpy as np
 import torch
@@ -122,6 +128,33 @@ def comfy_audio_to_wav_bytes(audio) -> bytes:
     return buffer.getvalue()
 
 
+_AUDIO_SUFFIXES = (".mp3", ".wav", ".flac", ".m4a", ".ogg", ".opus", ".aac")
+
+
+def unwrap_audio_archive(raw: bytes) -> bytes:
+    """异步下载结果若是 tar/zip 打包，取里面第一个音频成员；否则原样返回。
+
+    站点契约只说「下载结果文件」，没声明容器形态。裸音频直通，
+    打包形态在这里解开，避免把已计费的长文本卡在转码一步。
+    """
+    if zipfile.is_zipfile(io.BytesIO(raw)):
+        with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+            for name in archive.namelist():
+                if name.lower().endswith(_AUDIO_SUFFIXES):
+                    return archive.read(name)
+        raise XHCYError("异步合成下载的是 zip 包，但里面没有音频文件")
+    try:
+        with tarfile.open(fileobj=io.BytesIO(raw)) as archive:
+            for member in archive.getmembers():
+                if member.isfile() and member.name.lower().endswith(_AUDIO_SUFFIXES):
+                    extracted = archive.extractfile(member)
+                    if extracted is not None:
+                        return extracted.read()
+    except tarfile.TarError:
+        return raw
+    return raw
+
+
 def _check_base_resp(result: dict, context: str) -> None:
     base = result.get("base_resp") if isinstance(result, dict) else None
     if isinstance(base, dict):
@@ -152,7 +185,9 @@ class XHCYTTS:
     def INPUT_TYPES(cls):
         return {"required": {
             "text": ("STRING", {"multiline": True, "default": "",
-                                "tooltip": "要合成的文本，同步上限 10000 字符。"}),
+                                "tooltip": "要合成的文本。同步 <10000 字符；异步长文本 ≤50000 字符。"}),
+            "mode": (["sync", "async"], {"default": "sync",
+                     "tooltip": "sync 同步（<10000 字符）；async 异步长文本（≤50000 字符，创建任务时计费，节点轮询到出文件后自动下载。任务创建后失败不自动退字符费）。"}),
             "model": (["speech-2.8-hd", "speech-2.8-turbo"], {"default": "speech-2.8-hd"}),
             "voice_id": ("STRING", {"default": "",
                                     "tooltip": "音色 ID：系统音色（音色列表节点查）、设计或复刻得到的 voice_id。"}),
@@ -162,6 +197,10 @@ class XHCYTTS:
                               "tooltip": "音量，1.0 为默认。"}),
             "pitch": ("INT", {"default": 0, "min": -12, "max": 12,
                               "tooltip": "音调偏移（半音），0 为原调。"}),
+            "max_poll_attempts": ("INT", {"default": 180, "min": 1, "max": 2000,
+                                          "tooltip": "异步模式最多查询多少次结果（同步不用）。"}),
+            "poll_interval": ("INT", {"default": 5, "min": 1, "max": 60,
+                                      "tooltip": "异步模式每次查询之间等几秒（同步不用）。"}),
             **_common_inputs(),
         }, "optional": {
             "settings": ("XHCY_SETTINGS",
@@ -169,12 +208,19 @@ class XHCYTTS:
         }}
 
     def synthesize(self, text, model, voice_id, speed, vol, pitch,
-                   api_key, base_url=DEFAULT_BASE_URL, settings=None):
+                   api_key, base_url=DEFAULT_BASE_URL, settings=None,
+                   mode="sync", max_poll_attempts=180, poll_interval=5):
         text = (text or "").strip()
         if not text:
             raise XHCYError("合成文本不能为空")
-        if len(text) >= 10000:
-            raise XHCYError(f"同步合成文本需少于 10000 字符，当前 {len(text)}。请分段合成。")
+        if mode == "async":
+            if len(text) > 50000:
+                raise XHCYError(
+                    f"异步合成文本上限 50000 字符，当前 {len(text)}。请分段合成。")
+        elif len(text) >= 10000:
+            raise XHCYError(
+                f"同步合成文本需少于 10000 字符，当前 {len(text)}。"
+                "长文本请把 mode 切到 async（≤50000 字符），或分段合成。")
         voice_id = (voice_id or "").strip()
         if not voice_id:
             raise XHCYError("请填写 voice_id（可用「XHCY 音色列表」节点查询系统音色）")
@@ -188,6 +234,10 @@ class XHCYTTS:
         if int(pitch) != 0:
             voice_setting["pitch"] = int(pitch)
         client = XHCYClient(api_key, base_url)
+        if mode == "async":
+            return self._synthesize_async(
+                client, model, text, voice_id, voice_setting,
+                max_poll_attempts, poll_interval)
         result = client.tts({
             "model": model, "text": text, "stream": False,
             "voice_setting": voice_setting,
@@ -199,6 +249,46 @@ class XHCYTTS:
         audio, path = audio_bytes_to_comfy(raw, "xhcy_tts")
         usage = (result.get("extra_info") or {}).get("usage_characters")
         status = f"XHCY 语音合成成功\n模型：{model}\n音色：{voice_id}\n文件：{path}"
+        if usage is not None:
+            status += f"\n计费字符：{usage}"
+        return (audio, status, path)
+
+    def _synthesize_async(self, client, model, text, voice_id, voice_setting,
+                          max_poll_attempts, poll_interval):
+        created = client.tts_async_create({
+            "model": model, "text": text,
+            "voice_setting": voice_setting,
+            "audio_setting": {"format": "mp3"},
+        })
+        _check_base_resp(created, "异步语音合成创建")
+        task_id = created.get("task_id")
+        if task_id in (None, ""):
+            raise XHCYError(
+                "异步语音合成创建返回里没有 task_id，无法查询结果。"
+                "创建时已可能计费，请先到站点核对，不要立刻重复提交。")
+        attempts = max(1, int(max_poll_attempts))
+        interval = max(1, int(poll_interval))
+        last_status = ""
+        file_id = created.get("file_id")
+        for attempt in range(attempts):
+            if file_id not in (None, ""):
+                break
+            if attempt:
+                time.sleep(interval)
+            queried = client.tts_async_query(task_id)
+            _check_base_resp(queried, "异步语音合成查询")
+            last_status = str(queried.get("status") or last_status)
+            file_id = queried.get("file_id")
+        if file_id in (None, ""):
+            raise XHCYError(
+                f"异步语音合成等待超时：已查询 {attempts} 次，最后状态："
+                f"{last_status or '未知'}。任务 {task_id} 已创建（创建时计费），"
+                "不要重复提交同一文本；稍后可在站点核对该任务。")
+        raw = unwrap_audio_archive(client.download_file_content(file_id))
+        audio, path = audio_bytes_to_comfy(raw, "xhcy_tts_async")
+        status = (f"XHCY 异步语音合成成功\n模型：{model}\n音色：{voice_id}\n"
+                  f"任务：{task_id}\n文件：{path}")
+        usage = created.get("usage_characters")
         if usage is not None:
             status += f"\n计费字符：{usage}"
         return (audio, status, path)
