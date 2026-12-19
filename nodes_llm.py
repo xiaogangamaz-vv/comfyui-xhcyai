@@ -9,6 +9,13 @@ gpt-6.2-sol 的看图能力仍没有公开约定，接了图片会在提交前�
 2026-12-18 补 gpt-6.3-astra（站点公开清单 chat 模型，广场文案明示图文输入）：
 进对话下拉末尾并放行接图（image_url 多模态消息）；多模态按平台文案，
 未做付费真调用验收，音频/视频输入与推理强度无公开字段契约，节点不暴露。
+2026-12-19 补 5 个新对话模型（deepseek-v4.1-flash-1214、gemini-4-argon、
+gemini-4-carbon、gemini-4-neon、gpt-6.2-astra，站点公开清单 chat 模型）：
+追加下拉末尾不移位旧值。广场文案明示图片/图文输入的
+deepseek-v4.1-flash-1214、gemini-4-carbon 放行接图；其余 3 个文案未明示
+视觉能力，按 gpt-6.2-sol 同款只进对话、接图提交前阻断明示，不猜。
+多模态按平台文案，未做付费真调用验收；音频/视频输入与推理强度
+无公开字段契约，节点不暴露。智能分析节点按 1.9.1 同款不新增。
 已移除不再发布的 claude-fable-5、claude-fable-5-1、claude-opus-5-5，
 并加入 kimi-k3.1-pro。
 
@@ -59,8 +66,19 @@ MODEL_LIST = [
     "deepseek-v4-flash",
     "deepseek-v4-pro",
     "gpt-6.3-astra",
+    "deepseek-v4.1-flash-1214",
+    "gemini-4-argon",
+    "gemini-4-carbon",
+    "gemini-4-neon",
+    "gpt-6.2-astra",
 ]
-TEXT_ONLY_MODELS = ("gpt-6.2-sol",)
+# 广场文案未明示视觉能力的模型：只进对话，接图提交前阻断（同 gpt-6.2-sol）。
+TEXT_ONLY_MODELS = (
+    "gpt-6.2-sol",
+    "gemini-4-argon",
+    "gemini-4-neon",
+    "gpt-6.2-astra",
+)
 
 DEFAULT_MODEL = "gemini-3.8-flash"
 
@@ -126,8 +144,11 @@ class XHCYChat:
                             "claude-fable-5、claude-fable-5-1、claude-opus-5-5 "
                             "不在站点当前公开清单中，已按已下线处理：只为旧工作流"
                             "保留原 ID，选中后提交前会停下并要求重选，不会发出请求。"
-                            "gpt-6.3-astra 多模态按平台广场文案放行接图，"
+                            "gpt-6.3-astra、deepseek-v4.1-flash-1214、"
+                            "gemini-4-carbon 多模态按平台广场文案放行接图，"
                             "未做付费真调用验收，以实际返回为准。"
+                            "gemini-4-argon、gemini-4-neon、gpt-6.2-astra "
+                            "广场文案未明示视觉能力，接了图片会在提交前停下。"
                         ),
                     },
                 ),

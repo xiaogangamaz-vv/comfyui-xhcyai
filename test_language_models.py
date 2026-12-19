@@ -45,6 +45,11 @@ CHAT_MODELS = [
     "deepseek-v4-flash",
     "deepseek-v4-pro",
     "gpt-6.3-astra",
+    "deepseek-v4.1-flash-1214",
+    "gemini-4-argon",
+    "gemini-4-carbon",
+    "gemini-4-neon",
+    "gpt-6.2-astra",
 ]
 DELISTED = [
     "claude-fable-5",
@@ -316,7 +321,7 @@ class ChatBehaviorTests(unittest.TestCase):
         # 2026-12-18 用户选 B：按广场文案视觉能力进下拉并放行接图，
         # 不进 TEXT_ONLY_MODELS；真调用未验，tooltip 已明示。
         self.assertIn("gpt-6.3-astra", nodes_llm.MODEL_LIST)
-        self.assertEqual(nodes_llm.MODEL_LIST[-1], "gpt-6.3-astra")
+        self.assertEqual(nodes_llm.MODEL_LIST[9], "gpt-6.3-astra")
         self.assertNotIn("gpt-6.3-astra", nodes_llm.TEXT_ONLY_MODELS)
         node = XHCYChat()
         capture = _Capture("好的").install(nodes_llm)
@@ -331,6 +336,54 @@ class ChatBehaviorTests(unittest.TestCase):
         self.assertEqual(capture.payloads[0]["model"], "gpt-6.3-astra")
         pieces = capture.payloads[0]["messages"][-1]["content"]
         self.assertEqual(pieces[1]["type"], "image_url")
+
+    def test_20261219_five_chat_models_appended_without_shifting(self):
+        # 2026-12-19 补 5 个新对话模型：追加末尾，旧值不移位，
+        # 智能分析节点按 1.9.1 同款不新增。
+        self.assertEqual(nodes_llm.MODEL_LIST[-5:], [
+            "deepseek-v4.1-flash-1214",
+            "gemini-4-argon",
+            "gemini-4-carbon",
+            "gemini-4-neon",
+            "gpt-6.2-astra",
+        ])
+        for model_id in nodes_llm.MODEL_LIST[-5:]:
+            self.assertNotIn(model_id, nodes_analyze.MODEL_LIST)
+
+    def test_20261219_vision_copy_models_accept_images(self):
+        # 广场文案明示图片/图文输入的两个放行接图，不进 TEXT_ONLY_MODELS；
+        # 真调用未验，tooltip 已明示。
+        for model_id in ("deepseek-v4.1-flash-1214", "gemini-4-carbon"):
+            self.assertNotIn(model_id, nodes_llm.TEXT_ONLY_MODELS)
+            node = XHCYChat()
+            capture = _Capture("好的").install(nodes_llm)
+            original = nodes_llm.tensor_to_data_uri
+            nodes_llm.tensor_to_data_uri = lambda item: "data:image/png;base64,QQ=="
+            try:
+                text, _status = node.chat(
+                    "看这张图", model_id, "k", "", 0.7, 0, image=_Batch())
+            finally:
+                nodes_llm.tensor_to_data_uri = original
+            self.assertEqual(text, "好的")
+            self.assertEqual(capture.payloads[0]["model"], model_id)
+            pieces = capture.payloads[0]["messages"][-1]["content"]
+            self.assertEqual(pieces[1]["type"], "image_url")
+
+    def test_20261219_no_vision_copy_models_block_images(self):
+        # 广场文案未明示视觉能力的三个：纯文本可发，接图提交前阻断，
+        # 同 gpt-6.2-sol 口径，不猜能力。
+        for model_id in ("gemini-4-argon", "gemini-4-neon", "gpt-6.2-astra"):
+            self.assertIn(model_id, nodes_llm.TEXT_ONLY_MODELS)
+            node = XHCYChat()
+            capture = _Capture("好的").install(nodes_llm)
+            text, _status = node.chat("你好", model_id, "k", "", 0.7, 0)
+            self.assertEqual(text, "好的")
+            self.assertEqual(capture.payloads[0]["model"], model_id)
+            with self.assertRaises(XHCYError) as caught:
+                node.chat("看这张图", model_id, "k", "", 0.7, 0, image=_Batch())
+            self.assertIn("不会提交", str(caught.exception))
+            self.assertIn(model_id, str(caught.exception))
+            self.assertEqual(len(capture.payloads), 1)
 
 
 if __name__ == "__main__":

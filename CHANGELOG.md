@@ -7,6 +7,18 @@ Comfy Registry 发布工作流（`publish_action.yml`，需要仓库 secret
 `python scripts/run_mock_tests.py`（CI 同款，Linux + Windows 双跑；
 Actions 起不来时以本地绿灯为准并写进提交说明）。
 
+## 1.9.2（2026-12-19）
+
+- 对话节点补 5 个新对话模型（站点公开清单 chat 模型）：
+  deepseek-v4.1-flash-1214、gemini-4-argon、gemini-4-carbon、
+  gemini-4-neon、gpt-6.2-astra，追加下拉末尾不移位旧值。
+  广场文案明示图片/图文输入的 deepseek-v4.1-flash-1214、
+  gemini-4-carbon 放行接图（image_url 多模态消息）；其余 3 个
+  文案未明示视觉能力，按 gpt-6.2-sol 同款只进对话、接图提交前
+  阻断明示。tooltip 明示多模态按平台文案、未做付费真调用验收。
+  音频/视频输入与推理强度无公开字段契约，未暴露。智能分析节点
+  按 1.9.1 同款不新增。零付费 mock 门禁验证。
+
 ## 1.9.1（2026-12-18）
 
 - 对话节点补 gpt-6.3-astra（站点公开清单新上 chat 模型）：
