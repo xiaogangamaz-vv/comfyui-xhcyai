@@ -20,6 +20,11 @@ const CURRENT_MODELS = {
         "deepseek-v4-flash",
         "deepseek-v4-pro",
         "gpt-6.3-astra",
+        "deepseek-v4.1-flash-1214",
+        "gemini-4-argon",
+        "gemini-4-carbon",
+        "gemini-4-neon",
+        "gpt-6.2-astra",
     ],
 };
 

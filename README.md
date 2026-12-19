@@ -53,6 +53,8 @@ XHCY AI（[ai.xhcyai.org](https://ai.xhcyai.org)）的 ComfyUI 节点。
 
 ## 近期更新
 
+- 1.9.2（2026-12-19）：对话节点补 5 个新对话模型（deepseek-v4.1-flash-1214、gemini-4-argon、gemini-4-carbon、gemini-4-neon、gpt-6.2-astra）；广场文案明示图片/图文输入的两个放行接图，其余三个未明示视觉能力、接图提交前阻断（多模态未真调用验收，tooltip 明示）。详见 CHANGELOG.md。
+
 - 1.9.1（2026-12-18）：对话节点补 gpt-6.3-astra，按广场文案放行接图（多模态未真调用验收，tooltip 明示）。详见 CHANGELOG.md。
 
 - 1.9.0（2026-12-18）：C 批参数大件——NB3 自定义像素尺寸与 svg_layering 图层分解（新增 svg_text 输出），Seedream 大像素框（pro ≤4096、flash ≤2048、5.5 像素/比例区间校验），TTS 异步长文本模式（≤50000 字符），gemini-4-hydrogen 对话/智能分析接图。非法组合提交前报错，默认值保持旧行为。详见 CHANGELOG.md。
