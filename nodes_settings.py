@@ -1,10 +1,8 @@
 """XHCY API Settings node — fill the key once, wire it into every node.
 
-The settings value travels on a wire (custom type XHCY_SETTINGS), so the
-key is stored in the workflow JSON of the settings node itself. That is
-the same exposure as typing the key into any node: do not share a
-workflow that contains your key. On Windows you can instead leave every
-api_key empty and save the key once with secure_config.py (DPAPI).
+The XHCY_SETTINGS wire carries credentials at execution time. The bundled
+frontend clears direct api_key fields when exporting a workflow. External
+text nodes can still store their own values.
 """
 
 from __future__ import annotations
@@ -36,7 +34,7 @@ class XHCYAPISettings:
     def INPUT_TYPES(cls):
         return {"required": {
             "api_key": ("STRING", {"default": "", "defaultInput": True,
-                                   "tooltip": "XHCY AI 访问密钥。会保存在工作流里，分享工作流前请删掉。"}),
+                                   "tooltip": "直接填写的密钥在导出时清空。请勿用普通文本节点保存密钥。"}),
             "base_url": ("STRING", {"default": DEFAULT_BASE_URL,
                                     "tooltip": "站点地址，一般不用改。"}),
         }}
