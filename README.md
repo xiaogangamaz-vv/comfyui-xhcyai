@@ -57,33 +57,14 @@ XHCY AI（[ai.xhcyai.org](https://ai.xhcyai.org)）的 ComfyUI 节点。
 
 ## 近期更新
 
-- 1.9.2（2026-12-19）：对话节点补 5 个新对话模型（deepseek-v4.1-flash-1214、gemini-4-argon、gemini-4-carbon、gemini-4-neon、gpt-6.2-astra）；广场文案明示图片/图文输入的两个放行接图，其余三个未明示视觉能力、接图提交前阻断（多模态未真调用验收，tooltip 明示）。详见 CHANGELOG.md。
+- 1.9.2：对话补 5 个新模型；导出工作流自动清空 API Key。
+- 1.9.1：对话补 gpt-6.3-astra 并放行接图。
+- 1.9.0：NB3 自定义尺寸/图层分解、Seedream 大像素框、TTS 异步长文本、hydrogen 接图。
+- 1.8.0：新增 PixVerse / Kling / HappyWan / Wan 共 18 个视频节点。
+- 1.7.0：图像参数与现网对齐，搜索开关与多张生成。
+- 1.6.x：视频并发与幂等键；seed 默认 randomize。
+- 1.5.0：图像并发、API Settings、示例工作流。
+- 1.4.0：音频节点。1.3.0：H3-Manju、magi-2。1.2.0：NB3、seedream-v5.5、Grok 图像。
+- 1.1.0：修复非 Windows 加载；部分旧模型下线保留兼容。
 
-- 1.9.1（2026-12-18）：对话节点补 gpt-6.3-astra，按广场文案放行接图（多模态未真调用验收，tooltip 明示）。详见 CHANGELOG.md。
-
-- 1.9.0（2026-12-18）：C 批参数大件——NB3 自定义像素尺寸与 svg_layering 图层分解（新增 svg_text 输出），Seedream 大像素框（pro ≤4096、flash ≤2048、5.5 像素/比例区间校验），TTS 异步长文本模式（≤50000 字符），gemini-4-hydrogen 对话/智能分析接图。非法组合提交前报错，默认值保持旧行为。详见 CHANGELOG.md。
-
-- 1.8.0（2026-12-18）：新增 PixVerse 11 个模型节点与 Kling 3 个、HappyWan/Wan 3.0 4 个模型节点（共 18 个），参数按站点 contract 对齐，非法组合提交前报错不静默丢弃；示例工作流补 PixVerse/Kling/HappyWan。详见 CHANGELOG.md。
-
-- 1.7.0（2026-12-17）：参数与现网对账修复——2.6 画质 xhigh/max 不再误拦，GPT 家族补齐 background/格式/压缩/审核（2.6 另加 complexity），NB2.1 联网/识图搜索开关，Seedream count 与 flash 图层 auto 档，旧兼容节点补 NB3+8K，magi-2 提示词上限 15000，H3 超 15 秒 2 倍计费提示。含 1.6.1 的 seed randomize。详见 CHANGELOG.md。
-
-- 1.6.1（2026-12-16）：新建节点 seed 默认 randomize（每次 Queue 真跑），切 fixed 防重复扣费。详见 CHANGELOG.md。
-
-- 1.6.0（2026-12-16）：视频并发提交/收集、幂等键防重复扣费、视频 seed。详见 CHANGELOG.md。
-
-- 1.5.0（2026-12-15）：并发提交/收集、API Settings、示例工作流。详见 CHANGELOG.md。
-
-- 1.4.0（2026-12-15）：音频节点（TTS/音色设计/复刻/ASR/音色列表）。详见 CHANGELOG.md。
-
-- 1.3.0（2026-12-15）：H3-Manju、magi-2 节点，H3-Lite 参数对齐现网。详见 CHANGELOG.md。
-
-- 1.2.0（2026-12-15）：NB3（含 mask/8K）、seedream-v5.5、Grok Imagine Image 2.0 节点。详见 CHANGELOG.md。
-
-- 1.1.0（2026-12-15）：修复 Linux/macOS 上整个节点包加载失败；文本下拉增加 gemini-4-hydrogen；gemini-2.5-flash-image 与 Seedance 2.0 已下线（保留兼容旧工作流，运行在提交前停下）。详见 CHANGELOG.md。
-- 大参考视频上传不再被握手阶段的短超时打断。
-- 部分网络下调用网关时，未完成的握手会重试，已发出的请求不会再提交一次。
-- Nano Banana 图像结果支持内嵌图片，并改为提交后轮询。
-- 增加视频超分节点；访问密钥留空时可以使用本机已保存的密钥。
-- 文本下拉增加 gpt-6.2-sol。看图能力未确认，接了图片不会提交。
-- GPT Image 下拉增加 gpt-image-2.6-flare 与 gpt-image-2.6-sunburst。画幅 auto 提交 size=auto；画质只提交 auto / low / medium / high。
-- nano-banana-2 与 gemini-nano-banana-2.1 预留 1:4、4:1、1:8、8:1。站点尚未开放，选中后不会提交。nano-banana-pro 与 gemini-2.5-flash-image 不接受这些比例，也不会换模。
+完整版本历史见 CHANGELOG.md。
