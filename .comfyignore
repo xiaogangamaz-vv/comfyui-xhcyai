@@ -11,3 +11,37 @@ probe_out/
 
 # Version control metadata.
 .git/
+
+# Never package machine-local credentials, backups or diagnostics.
+.env
+.env.*
+.envrc
+*.local.*
+*.dpapi
+*.dpapi.*
+*.billing.lock
+*.billing.lock.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+id_rsa
+id_ed25519
+.netrc
+.npmrc
+.aws/
+secrets/
+credentials/
+credentials*.json
+secrets*.json
+api_key*.txt
+logs/
+*.log
+*.log.*
+*.db
+*.db-*
+*.sqlite*
+*.sql
+*.dump
+*.bak

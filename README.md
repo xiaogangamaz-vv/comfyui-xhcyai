@@ -4,6 +4,10 @@ XHCY AI（[ai.xhcyai.org](https://ai.xhcyai.org)）的 ComfyUI 节点。
 
 在节点里填写自己的访问密钥，用来调用官方站点。Windows 上密钥也可以只保存在本机（DPAPI），不要写进工作流；Linux/macOS 请直接在节点里填写。
 
+更新后请重启 ComfyUI 并刷新浏览器。随附的前端扩展会在保存工作流和导出 API 格式 JSON 时清空 XHCY 节点直接填写的 `api_key`，包括 API Settings。重新打开后请重新填写，或在 Windows 上通过 `secure_config.py` 配置本机凭据并将生成节点的密钥留空。
+
+执行任务时，手填密钥会发送到 ComfyUI 服务端。请只使用可信服务器，避免用普通文本节点、提示词或备注保存密钥。旧文件、第三方导出工具和服务端历史记录不受此导出保护。分享前请检查文件，已经公开过的密钥应立即撤销并换新。
+
 ## 安装
 
 1. 把仓库放到 ComfyUI 的插件目录：
