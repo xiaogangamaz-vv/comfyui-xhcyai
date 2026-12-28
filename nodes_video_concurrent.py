@@ -41,6 +41,7 @@ try:
         RESOLUTION_LIMITS as _H3_RESOLUTION_LIMITS,
     )
     from .nodes_minimax_h3_regen import XHCYMiniMaxH3Regeneration
+    from .nodes_seedance import XHCYSeedance2
     from .nodes_xhcy_video_enhance import XHCYVideoSuperResolution
     from .xhcy_client import XHCYError
     from .xhcy_video_base import (
@@ -68,6 +69,7 @@ except ImportError:  # standalone debugging / unittest
         RESOLUTION_LIMITS as _H3_RESOLUTION_LIMITS,
     )
     from nodes_minimax_h3_regen import XHCYMiniMaxH3Regeneration  # type: ignore
+    from nodes_seedance import XHCYSeedance2  # type: ignore
     from nodes_xhcy_video_enhance import XHCYVideoSuperResolution  # type: ignore
     from xhcy_client import XHCYError  # type: ignore
     from xhcy_video_base import (  # type: ignore
@@ -223,6 +225,7 @@ _SOURCES = [
     (XHCYMagi2Frames, "xhcy_magi2_frames_submit", "XHCY magi-2 首尾帧（并发提交）"),
     (XHCYMagi2Reference, "xhcy_magi2_ref_submit", "XHCY magi-2 多模态参考（并发提交）"),
     (XHCYVideoSuperResolution, "xhcy_video_enhance_submit", "XHCY 视频超分（并发提交）"),
+    (XHCYSeedance2, "xhcy_seedance2_submit", "XHCY Seedance 2.6 / Flash（并发提交）"),
 ]
 
 NODE_CLASS_MAPPINGS = {}

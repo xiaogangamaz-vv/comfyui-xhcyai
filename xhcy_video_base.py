@@ -295,36 +295,42 @@ def video_duration(video) -> float | None:
     return value if value > 0 else None
 
 
-def check_reference_video_total(videos) -> None:
-    """参考视频的时长是按**合计**校验的：单段 2～15.5 秒，几段加起来不能超 15 秒。
+def check_reference_video_total(
+    videos, max_total_seconds: float = REF_VIDEO_TOTAL_SECONDS
+) -> None:
+    """参考视频的时长按**合计**校验；默认口径为 H3 的 15 秒。
 
-    上游要等提交之后才回这条拒绝，所以先在本机拦掉。
+    上游要等提交之后才回这条拒绝，所以先在本机拦掉。Seedance 2.6
+    的公开口径是合计不超过 30 秒，由调用方显式传入。
     """
     durations = [value for value in map(video_duration, videos) if value is not None]
     total = sum(durations)
-    if total <= REF_VIDEO_TOTAL_SECONDS:
+    if total <= max_total_seconds:
         return
     segments = " + ".join("%.1f" % value for value in durations)
     suffix = "（%s）" % segments if len(durations) > 1 else ""
     raise XHCYError(
         "参考视频总时长 %.1f 秒%s，上游要求不超过 %.0f 秒。\n请剪短后再连接。"
-        % (total, suffix, REF_VIDEO_TOTAL_SECONDS)
+        % (total, suffix, max_total_seconds)
     )
 
 
-def video_input_to_uri(video) -> str:
+def video_input_to_uri(
+    video,
+    min_seconds: float = REF_VIDEO_MIN_SECONDS,
+    max_seconds: float = REF_VIDEO_MAX_SECONDS,
+) -> str:
     """ComfyUI VIDEO input -> MP4 data URI."""
     # 站点对参考视频有硬性要求，且只在提交之后才检查，被拒时已经消耗了一次请求。
-    # 实测报错原文：media duration must be between 2 and 15.5 seconds /
+    # H3 实测报错原文：media duration must be between 2 and 15.5 seconds /
     # media metadata is invalid。先在这里挡掉，用户立刻看到中文原因。
+    # Seedance 2.6 的单段口径为 2～30 秒，由调用方显式传入。
     duration = video_duration(video)
-    if duration is not None and not (
-        REF_VIDEO_MIN_SECONDS <= duration <= REF_VIDEO_MAX_SECONDS
-    ):
+    if duration is not None and not (min_seconds <= duration <= max_seconds):
         raise XHCYError(
             "参考视频时长 %.1f 秒，站点只接受 %.0f～%.1f 秒。\n"
             "请先裁剪再连接（可用 ComfyUI 的视频裁剪/截取节点）。"
-            % (duration, REF_VIDEO_MIN_SECONDS, REF_VIDEO_MAX_SECONDS)
+            % (duration, min_seconds, max_seconds)
         )
 
     # 分辨率下限：上游会直接拒掉低于 480p 的视频，而它的报错只在提交之后
@@ -396,6 +402,46 @@ def video_input_to_uri(video) -> str:
 
     _charge_budget(raw, "参考视频")
     return "data:video/mp4;base64," + base64.b64encode(raw).decode("ascii")
+
+
+def audio_duration(audio) -> float | None:
+    """AUDIO 的时长（秒）。结构不完整时返回 None，交给编码阶段报错。"""
+    if not isinstance(audio, dict):
+        return None
+    waveform = audio.get("waveform")
+    rate = audio.get("sample_rate")
+    if waveform is None or not rate:
+        return None
+    try:
+        shape = waveform.shape
+        samples = int(shape[-1])
+        return samples / float(rate) if samples > 0 else None
+    except Exception:
+        return None
+
+
+def check_reference_audio_durations(
+    audios,
+    min_seconds: float,
+    max_seconds: float,
+    max_total_seconds: float,
+) -> None:
+    """按单段与合计上限校验参考音频；元数据缺失时不误杀。"""
+    durations = [value for value in map(audio_duration, audios) if value is not None]
+    for duration in durations:
+        if not min_seconds <= duration <= max_seconds:
+            raise XHCYError(
+                "参考音频时长 %.1f 秒，站点只接受 %.0f～%.0f 秒。\n"
+                "请先裁剪再连接。" % (duration, min_seconds, max_seconds)
+            )
+    total = sum(durations)
+    if total > max_total_seconds:
+        segments = " + ".join("%.1f" % value for value in durations)
+        suffix = "（%s）" % segments if len(durations) > 1 else ""
+        raise XHCYError(
+            "参考音频总时长 %.1f 秒%s，上游要求不超过 %.0f 秒。\n请剪短后再连接。"
+            % (total, suffix, max_total_seconds)
+        )
 
 
 def audio_input_to_uri(audio) -> str:
