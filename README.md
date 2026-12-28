@@ -57,6 +57,7 @@ XHCY AI（[ai.xhcyai.org](https://ai.xhcyai.org)）的 ComfyUI 节点。
 
 ## 近期更新
 
+- 1.10.0：对话补 4 个新模型，3 个 Claude 重新上架，deepseek-v4-flash 下线。
 - 1.9.2：对话补 5 个新模型；导出工作流自动清空 API Key。
 - 1.9.1：对话补 gpt-6.3-astra 并放行接图。
 - 1.9.0：NB3 自定义尺寸/图层分解、Seedream 大像素框、TTS 异步长文本、hydrogen 接图。

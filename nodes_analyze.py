@@ -74,6 +74,9 @@ MODEL_CAPABILITY = {
     "gpt-6.1-sol": "vision",
     "kimi-k3.1-pro": "vision",
     "gemini-4-hydrogen": "vision",
+    "claude-fable-5-2": "vision",
+    "claude-opus-5-6": "vision",
+    "claude-sonnet-5-6": "vision",
 }
 
 MODEL_LIST = list(MODEL_CAPABILITY.keys())
@@ -105,9 +108,9 @@ def unavailable_model_message(model, current_ids) -> str:
 
 VISION_HINT = (
     "只有视觉模型能看图。"
-    "claude-fable-5、claude-fable-5-1、claude-opus-5-5 不在站点当前公开清单中，"
-    "已按已下线处理：只为旧工作流保留原 ID，选中后提交前会停下并要求重选，"
-    "不会发出请求。"
+    "claude-fable-5、claude-fable-5-1、claude-opus-5-5 已重新上架对话，"
+    "但视觉能力未明示，不进分析节点：只为旧工作流保留原 ID，选中后提交前"
+    "会停下并要求重选，不会发出请求。"
 )
 
 # 报错时列给用户看的可选视觉模型

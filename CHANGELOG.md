@@ -3,6 +3,14 @@
 升版规则：加模型/加节点升 minor，修 bug/参数对齐升 patch；
 `pyproject.toml` 的 version 与本文件最新一条必须一致。
 
+## 1.10.0（2026-12-28）
+
+- 对话节点补 claude-fable-5-2、claude-opus-5-6、claude-sonnet-5-6、
+  deepseek-v4.1-flash-0910；前三款按公开能力放行接图并进智能分析。
+- claude-fable-5、-5-1、claude-opus-5-5 重新上架，解除下线阻断
+  （视觉未明示，接图提交前说明）。
+- deepseek-v4-flash 已不在公开清单，转已下线保留原 ID。
+
 ## 1.9.2（2026-12-19）
 
 - 对话节点补 5 个新对话模型：deepseek-v4.1-flash-1214、gemini-4-argon、
