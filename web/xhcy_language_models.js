@@ -8,7 +8,7 @@ const TARGET_NODES = new Set([ANALYZE_NODE, CHAT_NODE]);
 const UNAVAILABLE_SUFFIX = "（不可用，请重选）";
 
 const CURRENT_MODELS = {
-    [ANALYZE_NODE]: ["gemini-3.8-flash", "gpt-6.1-sol", "kimi-k3.1-pro", "gemini-4-hydrogen"],
+    [ANALYZE_NODE]: ["gemini-3.8-flash", "gpt-6.1-sol", "kimi-k3.1-pro", "gemini-4-hydrogen", "claude-fable-5-2", "claude-opus-5-6", "claude-sonnet-5-6"],
     [CHAT_NODE]: [
         "gemini-3.8-flash",
         "gpt-6.1-sol",
@@ -17,7 +17,6 @@ const CURRENT_MODELS = {
         "gemini-4-hydrogen",
         "deepseek-v4.1-flash",
         "deepseek-v4.1-flash-1017",
-        "deepseek-v4-flash",
         "deepseek-v4-pro",
         "gpt-6.3-astra",
         "deepseek-v4.1-flash-1214",
@@ -25,10 +24,18 @@ const CURRENT_MODELS = {
         "gemini-4-carbon",
         "gemini-4-neon",
         "gpt-6.2-astra",
+        "claude-fable-5-2",
+        "claude-opus-5-6",
+        "claude-sonnet-5-6",
+        "deepseek-v4.1-flash-0910",
+        "claude-fable-5",
+        "claude-fable-5-1",
+        "claude-opus-5-5",
     ],
 };
 
 const DELISTED_MODEL_IDS = [
+    "deepseek-v4-flash",
     "claude-fable-5",
     "claude-fable-5-1",
     "claude-opus-5-5",
