@@ -235,10 +235,11 @@ class WorkflowTests(unittest.TestCase):
             "xhcy_magi2_frames", "xhcy_voice_design", "xhcy_asr",
             "xhcy_grok_image_submit", "xhcy_image_collect",
             "xhcy_pixverse_video", "xhcy_kling_45_preview", "xhcy_happywan",
+            "xhcy_seedance2",
             "LoadImage", "PreviewImage", "PreviewAudio",
         }
         files = sorted((root / "workflows").glob("*.json"))
-        self.assertEqual(len(files), 19)
+        self.assertEqual(len(files), 20)
         for path in files:
             data = json.loads(path.read_text())
             for node in data["nodes"]:

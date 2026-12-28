@@ -44,8 +44,8 @@ XHCY AI（[ai.xhcyai.org](https://ai.xhcyai.org)）的 ComfyUI 节点。
 - 音频：语音合成（speech-2.8）、音色设计/复刻、语音识别、音色列表
 - 并发提交/收集（图像、视频并行批量；视频默认 4 路）、API Settings 全局设置
 
-示例工作流在 `workflows/` 目录（19 个：文生图、多参考、mask、图像/视频并发批量、视频、TTS/ASR 等），拖进 ComfyUI 即可。图像/视频节点带 seed 重抽控制：新建节点默认 randomize，每次 Queue 真跑扣费；切回 fixed 且参数不变时走缓存不扣费。提交带幂等键，网络重试不会重复扣费。
-- Seedance 2.0：已下线，节点保留只为旧工作流能打开，运行会在提交前说明
+示例工作流在 `workflows/` 目录（20 个：文生图、多参考、mask、图像/视频并发批量、视频、TTS/ASR 等），拖进 ComfyUI 即可。图像/视频节点带 seed 重抽控制：新建节点默认 randomize，每次 Queue 真跑扣费；切回 fixed 且参数不变时走缓存不扣费。提交带幂等键，网络重试不会重复扣费。
+- Seedance 2.6 / 2.6 Flash：文生、首尾帧、多模态参考（可只接音频），4–30 秒或智能时长；2.6 为 720P/1080P/4K、30 图+10 视频+10 音频，Flash 为 480P/720P/1080P、10 图+5 视频+5 音频。旧 2.0 ID 保留兼容，运行说明已下线
 - 视频超分：按任务号或公网视频地址提升分辨率
 
 **文本**
@@ -57,6 +57,7 @@ XHCY AI（[ai.xhcyai.org](https://ai.xhcyai.org)）的 ComfyUI 节点。
 
 ## 近期更新
 
+- 1.11.0：Seedance 2.6 / Flash 节点复活，含智能时长与并发提交。
 - 1.10.0：对话补 4 个新模型，3 个 Claude 重新上架，deepseek-v4-flash 下线。
 - 1.9.2：对话补 5 个新模型；导出工作流自动清空 API Key。
 - 1.9.1：对话补 gpt-6.3-astra 并放行接图。
