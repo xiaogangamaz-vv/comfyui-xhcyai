@@ -33,6 +33,9 @@ ANALYZE_MODELS = [
     "gpt-6.1-sol",
     "kimi-k3.1-pro",
     "gemini-4-hydrogen",
+    "claude-fable-5-2",
+    "claude-opus-5-6",
+    "claude-sonnet-5-6",
 ]
 CHAT_MODELS = [
     "gemini-3.8-flash",
@@ -42,7 +45,6 @@ CHAT_MODELS = [
     "gemini-4-hydrogen",
     "deepseek-v4.1-flash",
     "deepseek-v4.1-flash-1017",
-    "deepseek-v4-flash",
     "deepseek-v4-pro",
     "gpt-6.3-astra",
     "deepseek-v4.1-flash-1214",
@@ -50,12 +52,20 @@ CHAT_MODELS = [
     "gemini-4-carbon",
     "gemini-4-neon",
     "gpt-6.2-astra",
+    "claude-fable-5-2",
+    "claude-opus-5-6",
+    "claude-sonnet-5-6",
+    "deepseek-v4.1-flash-0910",
+    "claude-fable-5",
+    "claude-fable-5-1",
+    "claude-opus-5-5",
 ]
 DELISTED = [
     "claude-fable-5",
     "claude-fable-5-1",
     "claude-opus-5-5",
 ]
+CHAT_DELISTED = ["deepseek-v4-flash"]
 SKILL_NAMES = [
     "通用创意助手",
     "H3 视频导演",
@@ -101,7 +111,7 @@ class LanguageModelListTests(unittest.TestCase):
         self.assertEqual(nodes_llm.MODEL_LIST, CHAT_MODELS)
         self.assertEqual(nodes_llm.DEFAULT_MODEL, "gemini-3.8-flash")
         combo = XHCYChat.INPUT_TYPES()["required"]["model"][0]
-        self.assertEqual(combo, CHAT_MODELS + DELISTED)
+        self.assertEqual(combo, CHAT_MODELS + CHAT_DELISTED)
         self.assertEqual(combo[0], ANALYZE_MODELS[0])
 
     def test_dropdown_script_uses_the_same_ids(self):
@@ -119,7 +129,7 @@ class LanguageModelListTests(unittest.TestCase):
             "gpt-6.2-sol",
         ):
             self.assertNotIn(model_id, analyze_block)
-        for model_id in CHAT_MODELS + DELISTED:
+        for model_id in CHAT_MODELS + CHAT_DELISTED:
             self.assertIn(f'"{model_id}"', script)
         self.assertIn("（不可用，请重选）", script)
 
@@ -266,7 +276,7 @@ class ChatBehaviorTests(unittest.TestCase):
         node = XHCYChat()
         capture = _Capture("不应该发出").install(nodes_llm)
         with self.assertRaises(XHCYError) as caught:
-            node.chat("你好", "claude-fable-5", "k", "", 0.7, 0)
+            node.chat("你好", "deepseek-v4-flash", "k", "", 0.7, 0)
         self.assertIn("请重新选择一个当前模型", str(caught.exception))
         self.assertIn("kimi-k3.1-pro", str(caught.exception))
         self.assertIn("deepseek-v4-pro", str(caught.exception))
@@ -275,10 +285,10 @@ class ChatBehaviorTests(unittest.TestCase):
     def test_current_model_is_passed_through_unchanged(self):
         node = XHCYChat()
         capture = _Capture("好的").install(nodes_llm)
-        text, status = node.chat("你好", "deepseek-v4-flash", "k", "", 0.7, 0)
+        text, status = node.chat("你好", "claude-opus-5-6", "k", "", 0.7, 0)
         self.assertEqual(text, "好的")
-        self.assertEqual(capture.payloads[0]["model"], "deepseek-v4-flash")
-        self.assertIn("deepseek-v4-flash", status)
+        self.assertEqual(capture.payloads[0]["model"], "claude-opus-5-6")
+        self.assertIn("claude-opus-5-6", status)
 
     def test_gpt_62_sol_is_sent_as_text_and_not_with_an_image(self):
         node = XHCYChat()
@@ -321,7 +331,8 @@ class ChatBehaviorTests(unittest.TestCase):
         # 2026-12-18 用户选 B：按广场文案视觉能力进下拉并放行接图，
         # 不进 TEXT_ONLY_MODELS；真调用未验，tooltip 已明示。
         self.assertIn("gpt-6.3-astra", nodes_llm.MODEL_LIST)
-        self.assertEqual(nodes_llm.MODEL_LIST[9], "gpt-6.3-astra")
+        # 2026-12-28 deepseek-v4-flash 下线移出可用清单，astra 前移一位。
+        self.assertEqual(nodes_llm.MODEL_LIST[8], "gpt-6.3-astra")
         self.assertNotIn("gpt-6.3-astra", nodes_llm.TEXT_ONLY_MODELS)
         node = XHCYChat()
         capture = _Capture("好的").install(nodes_llm)
@@ -340,14 +351,15 @@ class ChatBehaviorTests(unittest.TestCase):
     def test_20261219_five_chat_models_appended_without_shifting(self):
         # 2026-12-19 补 5 个新对话模型：追加末尾，旧值不移位，
         # 智能分析节点按 1.9.1 同款不新增。
-        self.assertEqual(nodes_llm.MODEL_LIST[-5:], [
+        # 2026-12-28 A 批在其后追加 7 个（4 新 + 3 重新上架）。
+        self.assertEqual(nodes_llm.MODEL_LIST[9:14], [
             "deepseek-v4.1-flash-1214",
             "gemini-4-argon",
             "gemini-4-carbon",
             "gemini-4-neon",
             "gpt-6.2-astra",
         ])
-        for model_id in nodes_llm.MODEL_LIST[-5:]:
+        for model_id in nodes_llm.MODEL_LIST[9:14]:
             self.assertNotIn(model_id, nodes_analyze.MODEL_LIST)
 
     def test_20261219_vision_copy_models_accept_images(self):
